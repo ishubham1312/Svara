@@ -1210,9 +1210,6 @@ private fun settingsSections(
                         chevron = false,
                     )
                 },
-                Entry("Link a device", "tv television web browser computer cast speaker chromecast watch wear together qr pairing sign in with your phone platforms") {
-                    NavRow("Link a device", onOpenDevices, summary = "Sign in your TV, the web player, speakers and more", leading = { ServiceMark(ServiceKind.Devices) })
-                },
                 Entry("Your devices", "connect devices watch wear computer web player remote control move music pair") {
                     NavRow("Your devices", onOpenConnect, summary = "See and control what plays on your computer and watch", leading = { ServiceMark(ServiceKind.Devices) })
                 },
@@ -2417,92 +2414,6 @@ private fun settingsSections(
                             ServiceAction("Sign in again") { serverDialog = true },
                             ServiceAction("Disconnect", danger = true) { Subsonic.disconnect() },
                         ),
-                        chevron = false,
-                    )
-                },
-            ),
-        ),
-        Section(
-            "Telegram",
-            listOfNotNull(
-                Entry("Telegram", "telegram chats saved messages music source flac mp3 cloud library cache sign out disconnect") {
-                    val ready = telegram as? com.opentune.data.telegram.TelegramState.Ready
-                    ServiceRow(
-                        ServiceKind.Telegram, "Telegram",
-                        connectedAs = ready?.let { com.opentune.i18n.Tr.f("Connected as {0}", it.name.ifBlank { com.opentune.i18n.Tr.t("you") }) },
-                        detail = when {
-                            telegram == com.opentune.data.telegram.TelegramState.Unavailable -> "Not available on this device"
-                            ready == null -> "Play the music in your chats, such as Saved Messages, streamed as it plays"
-                            telegramLibrary.sources.isEmpty() -> "Pick the chats to play music from"
-                            else -> com.opentune.i18n.Tr.f("{0} songs from {1} chats", telegramLibrary.tracks.size, telegramLibrary.sources.size)
-                        },
-                        onClick = onOpenTelegram,
-                        enabled = telegram != com.opentune.data.telegram.TelegramState.Unavailable,
-                        actions = listOf(
-                            ServiceAction("Chats and cache", onClick = onOpenTelegram),
-                            ServiceAction("Sync now") { com.opentune.data.telegram.Telegram.syncInBackground() },
-                        ),
-                    )
-                },
-            ),
-        ),
-        Section(
-            "Discord",
-            listOfNotNull(
-                Entry("Show on Discord", "discord rich presence status listening activity profile sign out disconnect") {
-                    val who = discord
-                    ServiceRow(
-                        ServiceKind.Discord, "Discord",
-                        connectedAs = who?.let { com.opentune.i18n.Tr.f("Connected as {0}", it.name) },
-                        detail = when {
-                            who == null -> "Show the song you play on your Discord profile"
-                            !discordOn -> "Off: nothing shows on your profile"
-                            discordProblem != null -> discordProblem!!
-                            discordStatus == com.opentune.data.discord.DiscordRpc.Status.Ready -> "Showing what you play on your profile"
-                            else -> "Shows what you play on your profile while music plays"
-                        },
-                        onClick = { if (who == null) onOpenDiscord() else com.opentune.data.discord.DiscordRpc.setEnabled(!discordOn) },
-                        actions = listOf(ServiceAction("Disconnect", danger = true) { com.opentune.data.discord.DiscordRpc.signOut() }),
-                        trailing = if (who != null) { { AppSwitch(discordOn, { v -> com.opentune.data.discord.DiscordRpc.setEnabled(v) }) } } else null,
-                    )
-                },
-            ),
-        ),
-        Section(
-            "Last.fm (optional)",
-            listOfNotNull(
-                Entry("Last.fm scrobbling", "scrobble lastfm audioscrobbler history sign out disconnect") {
-                    val who = lastFm
-                    ServiceRow(
-                        ServiceKind.LastFm, "Last.fm",
-                        connectedAs = who?.let { com.opentune.i18n.Tr.f("Scrobbling as {0}", it.user) },
-                        detail = when {
-                            who == null -> "Scrobble what you play with your own Last.fm API account"
-                            scrobblesWaiting > 0 -> com.opentune.i18n.Tr.f("{0} scrobbles waiting to send", scrobblesWaiting)
-                            else -> "Songs count after half their length or 4 minutes"
-                        },
-                        onClick = { if (who == null) lastFmDialog = true },
-                        actions = listOf(ServiceAction("Disconnect", danger = true) { LastFm.signOut() }),
-                        chevron = false,
-                    )
-                },
-            ),
-        ),
-        Section(
-            "ListenBrainz (optional)",
-            listOfNotNull(
-                Entry("ListenBrainz", "listenbrainz scrobble history recommendations metabrainz sign out disconnect") {
-                    val who = listenBrainz
-                    ServiceRow(
-                        ServiceKind.ListenBrainz, "ListenBrainz",
-                        connectedAs = who?.let { com.opentune.i18n.Tr.f("Sending listens as {0}", it.user) },
-                        detail = when {
-                            who == null -> "Free, open listening history, and recommendations on Home"
-                            listensWaiting > 0 -> com.opentune.i18n.Tr.f("{0} listens waiting to send", listensWaiting)
-                            else -> "Recommendations from your listens show on Home"
-                        },
-                        onClick = { if (who == null) listenBrainzDialog = true },
-                        actions = listOf(ServiceAction("Disconnect", danger = true) { ListenBrainz.signOut() }),
                         chevron = false,
                     )
                 },

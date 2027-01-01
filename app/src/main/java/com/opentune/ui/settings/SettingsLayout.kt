@@ -49,12 +49,12 @@ internal val GROUP_NOTES = mapOf(
  */
 internal val SETTINGS_CATEGORIES = listOf(
     SettingsCategory(
-        "account", "Account & integrations", "YouTube Music, Spotify, Telegram, scrobbling, Discord and your other devices", AppIcons.Person,
+        "account", "Account & integrations", "YouTube Music, Spotify, Music server, Amazon Music and your devices", AppIcons.Person,
         listOf(
             "YouTube Music" to listOf("YouTube Music account", "Listen as", "Add another account", "Sign out"),
-            "Connected services" to listOf("Spotify account", "Spotify", "Show on Discord", "Last.fm scrobbling", "ListenBrainz", "Music server", "Telegram"),
+            "Connected services" to listOf("Spotify account", "Spotify", "Music server"),
             "Import data" to listOf("Amazon Music"),
-            "Other devices" to listOf("Your devices", "Link a device"),
+            "Other devices" to listOf("Your devices"),
             "Links" to listOf("Open YouTube Music links"),
         ),
     ),

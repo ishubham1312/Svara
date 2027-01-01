@@ -1055,6 +1055,7 @@ fun AppRoot(vm: PlayerViewModel) {
                     }
                     }
                 }
+                if (chromeRoute) AmbientCornerLighting(Modifier.matchParentSize())
             }
 
             // Pages blur and fade as they pass under the status bar. Pages on
@@ -1315,6 +1316,74 @@ private fun NavHostController.openBrowse(browseId: String, type: BrowseType = Mu
     val here = currentBackStackEntry
     if (here?.destination?.route == route && here.arguments?.getString("id") == browseId) return
     navigate(route.replace("{id}", Uri.encode(browseId)))
+}
+
+/**
+ * Subtle top-left ambient key light with gentle bottom-right occlusion falloff,
+ * layered non-interactively over app pages for atmospheric depth across dark,
+ * pure-black, and light themes.
+ */
+@Composable
+private fun AmbientCornerLighting(modifier: Modifier = Modifier) {
+    val bg = MaterialTheme.colorScheme.background
+    val primary = MaterialTheme.colorScheme.primary
+    val tertiary = MaterialTheme.colorScheme.tertiary
+    val isDark = bg.red + bg.green + bg.blue < 1.5f
+    val isPureBlack = bg.red < 0.02f && bg.green < 0.02f && bg.blue < 0.02f
+    androidx.compose.foundation.Canvas(modifier) {
+        val maxDim = size.maxDimension
+        val minDim = size.minDimension
+        // Broad top-left ambient wash.
+        val keyCenter = androidx.compose.ui.geometry.Offset(-size.width * 0.08f, -size.height * 0.06f)
+        val keyAlpha = when {
+            isPureBlack -> 0.12f
+            isDark -> 0.18f
+            else -> 0.08f
+        }
+        drawRect(
+            androidx.compose.ui.graphics.Brush.radialGradient(
+                colorStops = arrayOf(
+                    0f to primary.copy(alpha = keyAlpha),
+                    0.38f to primary.copy(alpha = keyAlpha * 0.40f),
+                    0.72f to primary.copy(alpha = keyAlpha * 0.09f),
+                    1f to androidx.compose.ui.graphics.Color.Transparent,
+                ),
+                center = keyCenter,
+                radius = maxDim * 0.78f,
+            ),
+        )
+        // Tighter soft rim bloom right at the top-left corner.
+        val rimAlpha = when {
+            isPureBlack -> 0.08f
+            isDark -> 0.11f
+            else -> 0.045f
+        }
+        drawRect(
+            androidx.compose.ui.graphics.Brush.radialGradient(
+                colorStops = arrayOf(
+                    0f to tertiary.copy(alpha = rimAlpha),
+                    0.5f to tertiary.copy(alpha = rimAlpha * 0.25f),
+                    1f to androidx.compose.ui.graphics.Color.Transparent,
+                ),
+                center = androidx.compose.ui.geometry.Offset(0f, 0f),
+                radius = minDim * 0.65f,
+            ),
+        )
+        // Soft opposite-corner ambient occlusion shadow in dark mode for subtle depth.
+        if (isDark && !isPureBlack) {
+            drawRect(
+                androidx.compose.ui.graphics.Brush.radialGradient(
+                    colorStops = arrayOf(
+                        0f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.22f),
+                        0.55f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.07f),
+                        1f to androidx.compose.ui.graphics.Color.Transparent,
+                    ),
+                    center = androidx.compose.ui.geometry.Offset(size.width * 1.04f, size.height * 1.04f),
+                    radius = maxDim * 0.85f,
+                ),
+            )
+        }
+    }
 }
 
 /** Room at the foot of every page for the chrome, read from [bottom] when asked for. */
