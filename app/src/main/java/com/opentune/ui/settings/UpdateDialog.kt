@@ -292,7 +292,6 @@ fun UpdateDialog(found: UpdateCheck.Release, onDismiss: () -> Unit, onNotNow: (U
                     }
                 }
             }
-            ReleaseNotes(activeRelease.notes)
             (permissionError ?: failed?.message)?.let { msg ->
                 Text(
                     msg,

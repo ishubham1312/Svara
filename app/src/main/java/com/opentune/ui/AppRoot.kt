@@ -202,23 +202,24 @@ fun AppRoot(vm: PlayerViewModel) {
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current
     val leaveFocusGuard = com.opentune.ui.components.rememberLeaveFocusGuard()
     var update by remember { mutableStateOf<com.opentune.data.UpdateCheck.Release?>(null) }
-    // Immediate background update check every time the user opens the app (respects 1-day "Later" snooze).
-    LaunchedEffect(Unit) {
-        if (chromeUi.checkForUpdates && update == null &&
-            com.opentune.data.Updater.downloadState.value is com.opentune.data.Updater.DownloadState.Idle
-        ) {
-            com.opentune.data.UpdateCheck.checkOnAppOpen(appContext)?.let { update = it }
-        }
-    }
+    // Check GitHub releases silently in the background whenever the app opens or resumes
+    // (15s dedupe guard; respects 1-day "Later" snooze), then periodically while open.
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
             com.opentune.data.Usage.active()
             com.opentune.ui.components.Support.usedToday(appContext)
             com.opentune.data.UpdateCheck.schedule(appContext)
+            launch {
+                if (chromeUi.checkForUpdates && update == null &&
+                    com.opentune.data.Updater.downloadState.value is com.opentune.data.Updater.DownloadState.Idle
+                ) {
+                    com.opentune.data.UpdateCheck.checkOnAppOpen(appContext)?.let { update = it }
+                }
+            }
             kotlinx.coroutines.delay(4_000)
             var ticks = 0
             while (true) {
-                if (ticks % 3 == 0 && chromeUi.checkForUpdates && update == null &&
+                if (ticks > 0 && ticks % 3 == 0 && chromeUi.checkForUpdates && update == null &&
                     com.opentune.data.Updater.downloadState.value is com.opentune.data.Updater.DownloadState.Idle
                 ) {
                     com.opentune.data.UpdateCheck.checkIfDue(appContext)?.let { update = it }
@@ -428,7 +429,7 @@ fun AppRoot(vm: PlayerViewModel) {
         smart = { id -> pages.open("smart/${Uri.encode(id)}") },
         newSmart = { pages.open("smart-edit") },
         podcasts = { pages.open("podcasts/library") },
-        profile = { pages.open("profile") },
+        profile = { pages.open("listening-profile") },
     ) }
     val telegramNav = remember(nav) {
         com.opentune.ui.telegram.TelegramNav(
@@ -968,7 +969,7 @@ fun AppRoot(vm: PlayerViewModel) {
                         page("equalizer") { EqualizerScreen(content, onBack = { nav.popBackStack() }) }
                         page("local") { LocalMusicScreen(content, actions, onBack = { nav.popBackStack() }) }
                         page("history") { com.opentune.ui.library.ListeningHistoryScreen(content, actions, onBack = { nav.popBackStack() }) }
-                        page("profile") { com.opentune.ui.library.ListeningProfileScreen(content, onBack = { nav.popBackStack() }) }
+                        page("listening-profile") { com.opentune.ui.library.ListeningProfileScreen(content, onBack = { nav.popBackStack() }) }
                         page("replay") { ReplayScreen(content, actions, onBack = { nav.popBackStack() }, onOpenWrapped = { pages.open("wrapped") }) }
                         page("wrapped") { WrappedScreen(actions, onBack = { nav.popBackStack() }, player = vm.player) }
                         page("recognize?listen={listen}", listOf(navArgument("listen") { type = NavType.BoolType; defaultValue = false })) { e ->
