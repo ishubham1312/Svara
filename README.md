@@ -1,149 +1,119 @@
 <p align="center">
-  <img src="docs/banner.webp" alt="NepTune" width="100%">
+  <img src="docs/svara-banner.jpg" alt="Svara — Music Player & AI Karaoke Studio" width="100%">
 </p>
 
-<h3 align="center">All of YouTube Music. None of the noise.</h3>
+<h3 align="center">Modern Android music player with an on-device AI Karaoke Studio.</h3>
 
 <p align="center">
-  NepTune is a free, open-source player built for one thing: the music. No ads. No account. No subscription.
-</p>
-
-<p align="center">
-  <a href="https://github.com/justshivv/Opentune/releases/latest"><img src="https://img.shields.io/github/v/release/justshivv/Opentune?label=latest%20release&color=8a7cff" alt="Latest release"></a>
-  <a href="https://github.com/justshivv/Opentune/releases"><img src="https://img.shields.io/github/downloads/justshivv/Opentune/total?label=downloads&color=8a7cff" alt="Downloads"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License: GPL-3.0"></a>
-  <img src="https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin and Jetpack Compose">
+  <b>Svara</b> is a free, open-source music player forked from the <a href="https://github.com/justshivv/Opentune"><b>OpenTune</b></a> (NepTune) UI — redesigned with Svara branding and expanded with a built-in, on-device AI Karaoke Studio. No ads. No subscription.
 </p>
 
 <p align="center">
-  <a href="https://trendshift.io/repositories/311235?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-311235" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/311235/daily?language=Kotlin" alt="justshivv%2FOpentune | Trendshift" width="250" height="55"/></a>
-  <a href="https://trendshift.io/repositories/311235?utm_source=trendshift-badge&amp;utm_medium=badge&amp;utm_campaign=badge-trendshift-311235" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/311235/weekly?language=Kotlin" alt="justshivv%2FOpentune | Trendshift" width="250" height="55"/></a>
-  <a href="https://trendshift.io/repositories/311235?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-311235" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/311235" alt="justshivv%2FOpentune | Trendshift" width="250" height="55"/></a>
+  <a href="https://github.com/ishubham1312/Svara/releases/tag/v1.2.0"><img src="https://img.shields.io/badge/release-v1.2.0-B17AF9?style=flat-square" alt="Release v1.2.0"></a>
+  <img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-1C162E?style=flat-square&logo=android&logoColor=C99EFF" alt="Android 8.0+">
+  <img src="https://img.shields.io/badge/Kotlin-Jetpack%20Compose-8C52E5?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin and Jetpack Compose">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License: GPL-3.0"></a>
 </p>
 
 <p align="center">
-  <a href="https://rookieenough.github.io/Orion-Data/redirect.html?id=opentune&icon=https%3A%2F%2Fjustshivv.github.io%2FOpentune%2Ficon-512.png"><img src="https://raw.githubusercontent.com/RookieEnough/Orion-Store/refs/heads/main/assets/orion-badge.png" alt="Get it on Orion Store" height="52"></a>
-</p>
-
-<p align="center">
-  <a href="https://github.com/justshivv/Opentune/releases/latest"><b>Download</b></a>
+  <a href="https://github.com/ishubham1312/Svara/releases/latest"><b>Download APK</b></a>
   &nbsp;·&nbsp;
-  <a href="https://justshivv.github.io/Opentune/">Website</a>
+  <a href="#karaoke-studio"><b>Karaoke Studio</b></a>
   &nbsp;·&nbsp;
-  <a href="https://justshivv.github.io/Opentune/player/">Web player</a>
+  <a href="#features"><b>Features</b></a>
   &nbsp;·&nbsp;
-  <a href="docs/features.md">Features</a>
+  <a href="#build-from-source"><b>Build</b></a>
   &nbsp;·&nbsp;
-  <a href="https://discord.gg/aqGA9ekG2H">Discord</a>
+  <a href="#acknowledgements--fork-notice"><b>Credits</b></a>
 </p>
 
-<h2 align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/devices-dark.svg"><img src="docs/icons/devices-light.svg" width="38" height="38" align="absmiddle" alt=""></picture> Available on</h2>
+---
 
-<table align="center">
-  <tr>
-    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/platform-android-dark.svg"><img src="docs/icons/platform-android-light.svg" width="48" height="48" alt=""></picture><br><b>Android</b></td>
-    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/platform-androidtv-dark.svg"><img src="docs/icons/platform-androidtv-light.svg" width="48" height="48" alt=""></picture><br><b>Android TV</b></td>
-    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/platform-windows-dark.svg"><img src="docs/icons/platform-windows-light.svg" width="48" height="48" alt=""></picture><br><b>Windows</b></td>
-    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/platform-macos-dark.svg"><img src="docs/icons/platform-macos-light.svg" width="48" height="48" alt=""></picture><br><b>macOS</b></td>
-    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/platform-linux-dark.svg"><img src="docs/icons/platform-linux-light.svg" width="48" height="48" alt=""></picture><br><b>Linux</b></td>
-    <td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/platform-web-dark.svg"><img src="docs/icons/platform-web-light.svg" width="48" height="48" alt=""></picture><br><b>Web</b></td>
-  </tr>
-</table>
+## About Svara
 
-<h2 align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/photo-library-dark.svg"><img src="docs/icons/photo-library-light.svg" width="38" height="38" align="absmiddle" alt=""></picture> Screenshots</h2>
+Svara is a **fork built on top of the [OpenTune](https://github.com/justshivv/Opentune) UI** (upstream later renamed **NepTune**), retaining its fluid Material 3 / Liquid Glass interface and rich audio architecture while establishing Svara's own visual identity and karaoke workflow:
 
-<p align="center">
-  <img src="docs/cards/01-taste.webp" alt="Starts with your taste" width="32%">
-  <img src="docs/cards/02-mood.webp" alt="Made for your mood" width="32%">
-  <img src="docs/cards/03-color.webp" alt="Color from every cover" width="32%">
-<br>
-  <img src="docs/cards/04-lyrics.webp" alt="Every word, in time" width="32%">
-  <img src="docs/cards/05-radio.webp" alt="Radio from everywhere" width="32%">
-  <img src="docs/cards/06-together.webp" alt="Same song, same second" width="32%">
-</p>
+- **Svara identity** — five-bar violet waveform mark (`#C99EFF → #B17AF9 → #8C52E5`), obsidian-violet adaptive and themed launcher icons, opening reveal animation, pull-to-refresh mark, share cards, and settings watermark.
+- **Built-in AI Karaoke Studio** — on-device Spleeter 2-stem ONNX vocal/accompaniment separation, real-time vocal cut, musical key detection, pitch transpose, and tempo control integrated directly into Now Playing.
 
-## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/star-dark.svg"><img src="docs/icons/star-light.svg" width="38" height="38" align="absmiddle" alt=""></picture> Features
+---
+
+## Karaoke Studio
+
+Open the **Karaoke** sheet directly from Now Playing to turn any track into a sing-along session:
+
+| Capability | Details |
+|---|---|
+| **AI Studio (Spleeter ONNX)** | On-device 2-stem separation (`vocals` & `accompaniment`) powered by ONNX Runtime with overlapped UNet context, full 0–22.05 kHz spectrum restoration, Mid-only residual vocal cleanup (220 Hz–4.8 kHz), bass-bleed protection, optional auto-prepare on play, and local render caching. |
+| **Instant Cut** | Zero-wait center vocal suppression slider with quick presets (`Off`, `50%`, `80%`, `Max`). |
+| **Key & Pitch Transpose** | Live musical key detection with `-6` to `+6` semitone stepper and horizontal note selector showing the transposed key in real time. |
+| **Tempo & Speed** | Real-time playback speed adjustment paired with live BPM readout. |
+
+---
+
+## Features
 
 | Feature | What it does |
 |---|---|
-| **Crossfade & Automix** | Songs melt into each other with no gaps — and when your queue runs out, Automix keeps the music coming |
-| **Remix** | One tap makes any song slowed + reverb, nightcore, vaporwave, 8D, bass-boosted and more — or set your own speed, pitch and reverb |
-| **Lossless addons** | Plug in addons like AerTune and stream true lossless FLAC — the full sound, nothing compressed away |
-| **Bit-perfect USB DAC output** | Connect a USB DAC and the audio reaches it untouched, bit for bit, on Android 14 and newer |
-| **15-band EQ & AutoEq** | Shape the sound with a 15-band equalizer, or let AutoEq tune it for your exact headphones — more than 8,000 models built in |
-| **Word-by-word lyrics** | Lyrics that light up word by word as they are sung, from several sources — and they work offline |
-| **Listen Together** | Share one room code, and everyone hears the same song at the same second, wherever they are |
-| **Live radio** | More than 50,000 stations from every corner of the world, with your local ones first |
-| **Podcasts & audiobooks** | Long listens that remember exactly where you stopped and pick up right there |
-| **Song recognition** | Hear a song you love? One tap and NepTune names it |
-| **Seven player layouts** | Full-screen artwork, vinyl, cassette, a glowing halo and more — seven looks, all in smooth Liquid Glass |
-| **Your library, imported** | Bring your Spotify and YouTube playlists with you, scrobble to Last.fm and ListenBrainz, and connect your own Subsonic server |
-| **Phone as TV remote** | Your phone becomes the remote for NepTune on your TV |
+| **Stream engines & fallback** | InnerTubeX with automatic client-walk and NewPipeExtractor fallback, test-fetched URLs, and background quality upgrades. |
+| **Lossless & custom addons** | Connect HTTP audio addons for FLAC streams and downloads, plus optional JioSaavn 320 kbps fallback. |
+| **Studio audio & EQ** | 15-band ISO equalizer, 8,000+ AutoEq headphone profiles, loudness normalization, Clarity curve, crossfade (1–12 s), and optional bit-perfect USB DAC output (Android 14+). |
+| **Remix & spatial sound** | One-tap slowed + reverb, nightcore, vaporwave, 8D/3D spatial sound, bass boost, speed, and pitch controls. |
+| **Word-by-word lyrics** | Multi-source synced lyrics with offline caching and floating/outside lyrics support. |
+| **Discovery & social** | Daily mixes, autoplay recommendations, Listen Together rooms, live radio, podcasts & audiobooks, and one-tap song recognition. |
+| **Player UI & widgets** | Seven player layouts with frosted & Liquid Glass styling, themed Svara app icons, tablet layouts, Android Auto, and home-screen widgets (Retro TV, Frost, Glass, Nightstand, Marquee, Cassette, Pocket Player, Music Hub). |
+| **Library & integrations** | Offline downloads, local files, Spotify/YouTube playlist imports, Last.fm & ListenBrainz scrobbling, Subsonic support, and optional Telegram music source via TDLib. |
 
-Everything else — offline downloads, local files, casting, Android Auto and more — is in the [full feature list](docs/features.md).
+---
 
-<p align="center">
-  <img src="docs/wave-loop.webp" alt="" width="100%">
-</p>
+## Download & Install
 
-## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/download-dark.svg"><img src="docs/icons/download-light.svg" width="38" height="38" align="absmiddle" alt=""></picture> Download & install
+Grab the latest Android APK from the [Releases](https://github.com/ishubham1312/Svara/releases/latest) page:
 
-| Platform | Get it |
-|---|---|
-| **Android** | The APK from the [latest release](https://github.com/justshivv/Opentune/releases/latest). Android 8.0+; `arm64-v8a` fits most phones, `universal` runs on anything. |
-| **Android TV** | The TV APK from the [releases](https://github.com/justshivv/Opentune/releases), sign in by scanning a code with your phone. [Guide](docs/install.md#android-tv) |
-| **Windows · macOS · Linux** | Desktop builds, attached to the [latest release](https://github.com/justshivv/Opentune/releases/latest). |
-| **Web** | The [web player](https://justshivv.github.io/Opentune/player/), with a small companion extension. [Guide](docs/install.md#web-player-preview) |
-| **iOS** (early build) | Through SideStore or AltStore, with your own Apple ID. [Steps](docs/install.md#iphone-and-ipad) |
+- **Latest release:** [`Svara-v1.2.0.apk`](https://github.com/ishubham1312/Svara/releases/tag/v1.2.0) (`versionName 1.2.0` · `versionCode 48` · `svara` variant)
+- **Requirements:** Android 8.0+ (`minSdk 26`, `targetSdk 36`)
+- **Size:** 134,554,992 bytes (~128 MB)
+- **SHA-256:** `322032ea3152f9ddcc9ea9de3915728c47f103a95acdf703ab0ae7cab21969b9`
 
-Every release publishes SHA-256 checksums. The app checks for updates daily and lets you know when a new version is ready.
+> **Note:** The `svara` variant currently uses `applicationId: com.opentune` and the debug signing key. Uninstall any differently signed `com.opentune` build before installing.
 
-## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/extension-dark.svg"><img src="docs/icons/extension-light.svg" width="38" height="38" align="absmiddle" alt=""></picture> Addons
+---
 
-NepTune is extensible: connect an addon to add audio sources, including lossless, on your terms. [How addons work](docs/audio-addons.md)
+## Build from Source
 
-<a href="https://aertune.vercel.app" target="_blank" rel="noopener noreferrer"><b>AerTune</b></a> is the official addon — lossless audio for NepTune, free, with no account.
+Prerequisites: **JDK 17+** and **Android SDK Platform 37**.
 
-## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/code-dark.svg"><img src="docs/icons/code-light.svg" width="38" height="38" align="absmiddle" alt=""></picture> Build it yourself
+```bash
+# Build Svara variant APK
+./gradlew assembleSvara
 
-```
-./gradlew assembleDebug        # app/build/outputs/apk/debug/
-./gradlew testDebugUnitTest    # unit tests
+# Build debug APK
+./gradlew assembleDebug
+
+# Run unit tests
+./gradlew testDebugUnitTest
 ```
 
-Requires JDK 17+ and Android SDK platform 37. Signing, CI and the project layout are covered in [docs/building.md](docs/building.md).
+If building the `release` variant locally without prebuilt TDLib native libraries, see [third_party/tdlib/README.md](third_party/tdlib/README.md) or pass `-PskipTdlibCheck=true` (Telegram music source will be disabled). For full module layout and signing details, see [docs/building.md](docs/building.md).
 
-## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/shield-dark.svg"><img src="docs/icons/shield-light.svg" width="38" height="38" align="absmiddle" alt=""></picture> Privacy
+---
 
-No ads, no account, no tracking of what you play. Anonymous usage counting sends a random installation ID, the app version and daily play totals, and can be turned off in Settings › About. [What is counted](docs/usage-counts.md) · [Privacy policy](https://justshivv.github.io/Opentune/privacy/)
+## Acknowledgements & Fork Notice
 
-<p align="center">
-  <img src="docs/wave-loop.webp" alt="" width="100%">
-</p>
+Svara is a **community fork of the [OpenTune](https://github.com/justshivv/Opentune) UI** (subsequently named **NepTune** upstream), created and maintained by the OpenTune contributors under the **GNU General Public License v3.0**.
 
-## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/groups-dark.svg"><img src="docs/icons/groups-light.svg" width="38" height="38" align="absmiddle" alt=""></picture> Community
+Svara also relies on open-source projects and data credited in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), including InnerTubeX, NewPipeExtractor, BitChord, Echo Music, Spotui, AutoEq, ONNX Runtime, Liquid Glass (`backdrop`), Haze, FFmpeg, ZXing, and TDLib.
 
-Support, requests and discussion are on [Discord](https://discord.gg/aqGA9ekG2H). Bugs and ideas are tracked in [Issues](https://github.com/justshivv/Opentune/issues).
+---
 
-## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/handshake-dark.svg"><img src="docs/icons/handshake-light.svg" width="38" height="38" align="absmiddle" alt=""></picture> Contributing
+## Disclaimer & Legal Notice
 
-- **Report a bug** — open an [issue](https://github.com/justshivv/Opentune/issues) with your device, app version and what happened.
-- **Write code** — fork, branch, run `./gradlew testDebugUnitTest`, and open a pull request. Start with [docs/building.md](docs/building.md).
-- **Translate** — NepTune ships in 36 languages; add yours via [docs/languages.md](docs/languages.md).
+Svara is an independent open-source project. It is not affiliated with, endorsed by, or sponsored by Google LLC, YouTube, or YouTube Music.
 
-## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/gavel-dark.svg"><img src="docs/icons/gavel-light.svg" width="38" height="38" align="absmiddle" alt=""></picture> Disclaimer & Legal Notice
+- **Streams from original sources.** Svara does not host or redistribute media; playback streams from original sources or local device storage.
+- **Your responsibility.** Use of third-party services through Svara must comply with their terms and applicable copyright law.
+- **Upstream changes.** Features depending on third-party platforms may change or stop working over time.
 
-NepTune is built by an independent community of contributors. It is not a Google or YouTube product, and it is not endorsed by or affiliated with Google LLC, YouTube or YouTube Music.
+## License
 
-- **Everything streams from its source.** NepTune keeps no music library of its own — nothing is hosted or stored by the project. Tracks play directly from their original sources, or from files you keep on your own device.
-- **Your account, your responsibility.** Using third-party services through NepTune must follow those services' terms and the copyright law where you live.
-- **Features can change.** Third-party platforms change over time, and no feature that depends on one is guaranteed to work forever.
-- **Free as in freedom.** NepTune is GPLv3 software: anyone may study, modify and share it, as long as shared copies stay under the same license and come with their source.
-
-## <picture><source media="(prefers-color-scheme: dark)" srcset="docs/icons/license-dark.svg"><img src="docs/icons/license-light.svg" width="38" height="38" align="absmiddle" alt=""></picture> License
-
-NepTune is licensed under the **GNU General Public License v3.0 (GPLv3)**. See the [LICENSE](LICENSE) file for details.
-
-<p align="center">
-  <img src="docs/wave-loop.webp" alt="" width="100%">
-</p>
+Licensed under the **GNU General Public License v3.0 (GPL-3.0)** in accordance with upstream OpenTune/NepTune. See [LICENSE](LICENSE) for full terms.
