@@ -198,6 +198,33 @@ object UpdateCheck {
         return release
     }
 
+    /**
+     * Checks GitHub immediately in the background when the user opens the app
+     * (with a short 15s dedupe guard so rapid resumes don't hit rate limits).
+     * Respects the 1-day "Later" snooze.
+     */
+    suspend fun checkOnAppOpen(context: Context): Release? {
+        val prefs = context.getSharedPreferences("updates", Context.MODE_PRIVATE)
+        val now = System.currentTimeMillis()
+        if (now - prefs.getLong("checkedAt", 0) >= APP_OPEN_DEDUPE_MS) {
+            val result = check()
+            if (result !is Result.Failed) prefs.edit { putLong("checkedAt", now) }
+            when (result) {
+                is Result.Newer -> remember(prefs, result.release)
+                Result.UpToDate, Result.NoReleases -> forget(prefs)
+                is Result.Failed -> Log.w(TAG, "App-open update check failed: ${result.reason}")
+            }
+        }
+        val release = found(prefs)?.takeIf { isNewer(it.version, BuildConfig.VERSION_NAME) } ?: return null
+        _pending.value = release
+        if (isSnoozed(prefs.getString(K_SNOOZED_VERSION, null), prefs.getLong(K_SNOOZED_UNTIL, 0L), release.version, now)) {
+            return null
+        }
+        return release
+    }
+
+    private const val APP_OPEN_DEDUPE_MS = 15_000L
+
     /** Snoozes the prompt for [version] for [durationMs] (1 day by default). */
     fun snooze(context: Context, version: String, durationMs: Long = SNOOZE_MS, nowMs: Long = System.currentTimeMillis()) {
         context.getSharedPreferences("updates", Context.MODE_PRIVATE).edit {

@@ -50,6 +50,7 @@ import com.opentune.data.Updater
 import com.opentune.ui.components.FloatingCard
 import com.opentune.ui.components.ReleaseHero
 import com.opentune.ui.components.ReleaseNotes
+import com.opentune.ui.components.SvaraAppIconBadge
 import com.opentune.ui.theme.AppIcons
 import com.opentune.ui.theme.AppShapes
 import com.opentune.ui.theme.Icon
@@ -217,38 +218,38 @@ fun UpdateDialog(found: UpdateCheck.Release, onDismiss: () -> Unit, onNotNow: (U
     ) {
         Column(
             Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 4.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             ReleaseHero(
                 activeRelease.version,
-                com.opentune.i18n.Tr.f("Update available · you have {0} (build {1})", BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
+                com.opentune.i18n.Tr.f("Current version {0} (build {1})", BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
             )
+            ReleaseNotes(activeRelease.notes)
             if (apk != null) {
                 Column(
                     Modifier
                         .fillMaxWidth()
                         .clip(AppShapes.large)
                         .background(MaterialTheme.colorScheme.surfaceContainer)
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f), AppShapes.large)
-                        .padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f), AppShapes.large)
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text(
-                        when {
-                            verifying != null -> "Verifying integrity…"
-                            activeDownload != null -> "Downloading in progress"
-                            else -> "Ready to download"
-                        },
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Icon(ImageVector.vectorResource(AppIcons.Android), null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(apk.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        SvaraAppIconBadge(size = 42.dp, corner = 11.dp)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                when {
+                                    verifying != null -> "Verifying integrity…"
+                                    activeDownload != null -> "Downloading Svara ${activeRelease.version}"
+                                    else -> "Svara v${activeRelease.version}"
+                                },
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
                             val sizeLine = buildString {
                                 if (apk.bytes > 0) append(Formatter.formatShortFileSize(context, apk.bytes))
-                                else append("Android APK")
+                                else append("Ready to download")
                                 if (apk.sha256 != null || activeRelease.sums != null) append(" · SHA-256 verified")
                             }
                             Text(sizeLine, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

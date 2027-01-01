@@ -73,9 +73,13 @@ fun AccountButton(
     // it is laid out, and the menu sets its card down on that very spot.
     var anchor by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     val track = Modifier.onGloballyPositioned { anchor = it.boundsInWindow() }
-    if (menuOpen && menu != null) AccountMenu(menu, anchor = anchor, onDismiss = { menuOpen = false })
+    if (menuOpen && menu != null && menu.openProfile == null) AccountMenu(menu, anchor = anchor, onDismiss = { menuOpen = false })
     @Suppress("NAME_SHADOWING")
-    val onClick: () -> Unit = if (menu != null) ({ menuOpen = true }) else onClick
+    val onClick: () -> Unit = when {
+        menu?.openProfile != null -> menu.openProfile
+        menu != null -> ({ menuOpen = true })
+        else -> onClick
+    }
     val photoSize = if (plain) 40.dp else 44.dp
     val swipe = rememberAccountSwipe(photoSize)
     val face: @Composable () -> Unit = {
@@ -83,17 +87,17 @@ fun AccountButton(
         else {
             val photo = account?.thumbnailUrl
             if (photo != null) Artwork(photo, Modifier.size(photoSize), CircleShape)
-            else Icon(ImageVector.vectorResource(AppIcons.Settings), "Settings", Modifier.size(if (plain) 24.dp else 26.dp))
+            else Icon(ImageVector.vectorResource(AppIcons.Person), "Profile", Modifier.size(if (plain) 24.dp else 26.dp))
         }
     }
     if (plain) {
         WithUpdateDot {
-            // Named for a screen reader whether it shows the account's photo or the cog.
-            val said = com.opentune.i18n.Tr.t("Settings")
+            // Named for a screen reader whether it shows the account's photo or the user icon.
+            val said = com.opentune.i18n.Tr.t("Profile")
             val actions = swipe.accessibilityActions()
             Box(
                 Modifier.size(44.dp).clip(CircleShape).then(track).then(swipe.modifier)
-                    .clickable(onClickLabel = "Settings", role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+                    .clickable(onClickLabel = "Profile", role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
                     .clearAndSetSemantics {
                         contentDescription = said
                         role = androidx.compose.ui.semantics.Role.Button
@@ -105,7 +109,7 @@ fun AccountButton(
         return
     }
     WithUpdateDot {
-        GlassIconButton(ImageVector.vectorResource(AppIcons.Settings), "Settings", onClick, track.then(swipe.modifier)) { face() }
+        GlassIconButton(ImageVector.vectorResource(AppIcons.Person), "Profile", onClick, track.then(swipe.modifier)) { face() }
     }
 }
 

@@ -60,6 +60,8 @@ class AccountMenuNav(
     /** Settings, open on its Account & integrations page. */
     val manageAccounts: () -> Unit,
     val settings: () -> Unit,
+    /** Opens the full Profile page directly when set (instead of the dropdown menu). */
+    val openProfile: (() -> Unit)? = null,
 )
 
 /** Null outside the app shell (a test, a preview): the button then just opens Settings. */

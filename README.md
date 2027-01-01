@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ishubham1312/Svara/releases/tag/v1.2.2"><img src="https://img.shields.io/badge/release-v1.2.2-B17AF9?style=flat-square" alt="Release v1.2.2"></a>
+  <a href="https://github.com/ishubham1312/Svara/releases/tag/v1.2.3"><img src="https://img.shields.io/badge/release-v1.2.3-B17AF9?style=flat-square" alt="Release v1.2.3"></a>
   <img src="https://img.shields.io/badge/Android-8.0%2B%20(API%2026)-1C162E?style=flat-square&logo=android&logoColor=C99EFF" alt="Android 8.0+">
   <img src="https://img.shields.io/badge/Kotlin-Jetpack%20Compose-8C52E5?style=flat-square&logo=kotlin&logoColor=white" alt="Kotlin and Jetpack Compose">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square" alt="License: GPL-3.0"></a>
@@ -70,10 +70,10 @@ Open the **Karaoke** sheet directly from Now Playing to turn any track into a si
 
 Grab the latest Android APK from the [Releases](https://github.com/ishubham1312/Svara/releases/latest) page:
 
-- **Latest release:** [`Svara-v1.2.2.apk`](https://github.com/ishubham1312/Svara/releases/tag/v1.2.2) (`versionName 1.2.2` · `versionCode 50` · `svara` variant)
+- **Latest release:** [`Svara-v1.2.3.apk`](https://github.com/ishubham1312/Svara/releases/tag/v1.2.3) (`versionName 1.2.3` · `versionCode 51` · `svara` variant)
 - **Requirements:** Android 8.0+ (`minSdk 26`, `targetSdk 36`)
-- **Size:** 134,555,040 bytes (~128 MB)
-- **SHA-256:** `83a1b93c7bf156bbccf0259384ae3f8cf1fc2757cd74ace26922f8f7c51861fa`
+- **Size:** 134,587,808 bytes (~128 MB)
+- **SHA-256:** `9363aa10e445fc430d615e14b91b3051b290f0f7a248d2f76538efcb2eccd725`
 
 > **Note:** The `svara` variant currently uses `applicationId: com.opentune` and the debug signing key. Uninstall any differently signed `com.opentune` build before installing.
 

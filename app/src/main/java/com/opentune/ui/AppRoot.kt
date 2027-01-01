@@ -202,6 +202,14 @@ fun AppRoot(vm: PlayerViewModel) {
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current
     val leaveFocusGuard = com.opentune.ui.components.rememberLeaveFocusGuard()
     var update by remember { mutableStateOf<com.opentune.data.UpdateCheck.Release?>(null) }
+    // Immediate background update check every time the user opens the app (respects 1-day "Later" snooze).
+    LaunchedEffect(Unit) {
+        if (chromeUi.checkForUpdates && update == null &&
+            com.opentune.data.Updater.downloadState.value is com.opentune.data.Updater.DownloadState.Idle
+        ) {
+            com.opentune.data.UpdateCheck.checkOnAppOpen(appContext)?.let { update = it }
+        }
+    }
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
             com.opentune.data.Usage.active()
@@ -533,7 +541,7 @@ fun AppRoot(vm: PlayerViewModel) {
     // With the Dock slides away setting on, pages that are destinations
     // in themselves lose the dock and Search to the mini player.
     val dockAway = chromeUi.dockSlidesAway && (route == "liked" || route == "playlist/{id}" || route == "collection/{id}" ||
-            route == "artist/{id}" || route == "artist-items/{id}?params={params}&title={title}" || route == "settings?page={page}" || route == "history")
+            route == "artist/{id}" || route == "artist-items/{id}?params={params}&title={title}" || route == "settings?page={page}" || route == "history" || route == "profile")
     // The window's size class picks the chrome. A fold or unfold only changes
     // what's around the pages: the NavHost and the player keep their place in
     // the tree, so neither starts over (the activity handles the size change
@@ -663,12 +671,13 @@ fun AppRoot(vm: PlayerViewModel) {
 
     LaunchedEffect(Unit) { com.opentune.ui.components.Opening.played = true }
 
-    // Every page's account button opens the account menu, which leads here.
+    // Every page's top user icon opens the full Profile page.
     val accountMenu = remember(nav) {
         com.opentune.ui.components.AccountMenuNav(
             addAccount = { pages.open("login") },
             manageAccounts = { pages.open("settings?page=account") },
             settings = { pages.open("settings") },
+            openProfile = { pages.open("profile") },
         )
     }
     // The tab pages' top-right pill (their own buttons and the account), held by the shell so it
@@ -864,6 +873,19 @@ fun AppRoot(vm: PlayerViewModel) {
                                 explore = {
                                     ExploreScreen(content, onMoodClick = openMood, onItemClick = openItem, showHeader = false)
                                 },
+                            )
+                        }
+                        page("profile") {
+                            com.opentune.ui.account.ProfileScreen(
+                                contentPadding = content,
+                                actions = actions,
+                                onBack = { nav.popBackStack() },
+                                onSignIn = { pages.open("login") },
+                                onOpenAccountSettings = { pages.open("settings?page=account") },
+                                onOpenSettings = { pages.open("settings") },
+                                onOpenHistory = { pages.open("history") },
+                                onOpenReplay = { pages.open("replay") },
+                                onOpenWrapped = { pages.open("wrapped") },
                             )
                         }
                         page("settings?page={page}", listOf(navArgument("page") { type = NavType.StringType; nullable = true; defaultValue = null })) { e ->
@@ -1319,67 +1341,83 @@ private fun NavHostController.openBrowse(browseId: String, type: BrowseType = Mu
 }
 
 /**
- * Subtle top-left ambient key light with gentle bottom-right occlusion falloff,
- * layered non-interactively over app pages for atmospheric depth across dark,
- * pure-black, and light themes.
+ * Song-matched top-left ambient key light with gentle bottom-right ambient
+ * occlusion falloff. Follows the now-playing track's cover colours smoothly
+ * via [com.opentune.ui.theme.songAccents] even when full dynamic theming is off,
+ * layered non-interactively over app pages across dark, pure-black, and light modes.
  */
 @Composable
 private fun AmbientCornerLighting(modifier: Modifier = Modifier) {
     val bg = MaterialTheme.colorScheme.background
-    val primary = MaterialTheme.colorScheme.primary
-    val tertiary = MaterialTheme.colorScheme.tertiary
+    val (primary, tertiary) = com.opentune.ui.theme.songAccents()
     val isDark = bg.red + bg.green + bg.blue < 1.5f
     val isPureBlack = bg.red < 0.02f && bg.green < 0.02f && bg.blue < 0.02f
     androidx.compose.foundation.Canvas(modifier) {
         val maxDim = size.maxDimension
         val minDim = size.minDimension
-        // Broad top-left ambient wash.
-        val keyCenter = androidx.compose.ui.geometry.Offset(-size.width * 0.08f, -size.height * 0.06f)
+        // Broad top-left ambient key wash matched to the playing song.
+        val keyCenter = androidx.compose.ui.geometry.Offset(-size.width * 0.04f, -size.height * 0.04f)
         val keyAlpha = when {
-            isPureBlack -> 0.12f
-            isDark -> 0.18f
-            else -> 0.08f
+            isPureBlack -> 0.26f
+            isDark -> 0.34f
+            else -> 0.15f
         }
         drawRect(
             androidx.compose.ui.graphics.Brush.radialGradient(
                 colorStops = arrayOf(
                     0f to primary.copy(alpha = keyAlpha),
-                    0.38f to primary.copy(alpha = keyAlpha * 0.40f),
-                    0.72f to primary.copy(alpha = keyAlpha * 0.09f),
+                    0.34f to primary.copy(alpha = keyAlpha * 0.48f),
+                    0.68f to primary.copy(alpha = keyAlpha * 0.14f),
                     1f to androidx.compose.ui.graphics.Color.Transparent,
                 ),
                 center = keyCenter,
-                radius = maxDim * 0.78f,
+                radius = maxDim * 0.72f,
             ),
         )
-        // Tighter soft rim bloom right at the top-left corner.
+        // Secondary soft corner rim bloom right at the top-left origin.
         val rimAlpha = when {
-            isPureBlack -> 0.08f
-            isDark -> 0.11f
-            else -> 0.045f
+            isPureBlack -> 0.15f
+            isDark -> 0.20f
+            else -> 0.09f
         }
         drawRect(
             androidx.compose.ui.graphics.Brush.radialGradient(
                 colorStops = arrayOf(
                     0f to tertiary.copy(alpha = rimAlpha),
-                    0.5f to tertiary.copy(alpha = rimAlpha * 0.25f),
+                    0.45f to tertiary.copy(alpha = rimAlpha * 0.34f),
                     1f to androidx.compose.ui.graphics.Color.Transparent,
                 ),
                 center = androidx.compose.ui.geometry.Offset(0f, 0f),
-                radius = minDim * 0.65f,
+                radius = minDim * 0.78f,
             ),
         )
-        // Soft opposite-corner ambient occlusion shadow in dark mode for subtle depth.
+        // Gentle diagonal top-left sheen so the falloff feels smooth down the screen.
+        val sheenAlpha = when {
+            isPureBlack -> 0.06f
+            isDark -> 0.09f
+            else -> 0.04f
+        }
+        drawRect(
+            androidx.compose.ui.graphics.Brush.linearGradient(
+                colorStops = arrayOf(
+                    0f to primary.copy(alpha = sheenAlpha),
+                    1f to androidx.compose.ui.graphics.Color.Transparent,
+                ),
+                start = androidx.compose.ui.geometry.Offset(0f, 0f),
+                end = androidx.compose.ui.geometry.Offset(size.width * 0.65f, size.height * 0.42f),
+            ),
+        )
+        // Opposite-corner ambient occlusion shadow in dark mode for dimensional depth.
         if (isDark && !isPureBlack) {
             drawRect(
                 androidx.compose.ui.graphics.Brush.radialGradient(
                     colorStops = arrayOf(
-                        0f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.22f),
-                        0.55f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.07f),
+                        0f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.30f),
+                        0.5f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.10f),
                         1f to androidx.compose.ui.graphics.Color.Transparent,
                     ),
-                    center = androidx.compose.ui.geometry.Offset(size.width * 1.04f, size.height * 1.04f),
-                    radius = maxDim * 0.85f,
+                    center = androidx.compose.ui.geometry.Offset(size.width * 1.06f, size.height * 1.06f),
+                    radius = maxDim * 0.90f,
                 ),
             )
         }
