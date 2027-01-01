@@ -372,6 +372,8 @@ fun SettingsScreen(
                         }
                     }
                 }
+                item(key = "home:updates:label") { GroupLabel("Updates") }
+                item(key = "home:updates:card") { SettingsUpdatesCard(motion.checkForUpdates) }
                 item(key = "home:dev:label") { GroupLabel("Developer") }
                 item(key = "home:dev:card") {
                     GroupCard {
@@ -399,6 +401,23 @@ fun SettingsScreen(
                         )
                     }
                 }
+                item(key = "home:credits:label") { GroupLabel("Credits") }
+                item(key = "home:credits:card") {
+                    GroupCard {
+                        val creditsCtx = LocalContext.current
+                        NavRow(
+                            "UI based on OpenTune",
+                            {
+                                runCatching {
+                                    creditsCtx.startActivity(Intent(Intent.ACTION_VIEW, "https://github.com/justshivv/Opentune".toUri()))
+                                }
+                            },
+                            summary = "github.com/justshivv/Opentune · GPL-3.0",
+                            icon = githubLogo,
+                            summaryMaxLines = 2,
+                        )
+                    }
+                }
                 item(key = "home:svara:watermark") {
                     Box(
                         modifier = Modifier
@@ -418,6 +437,122 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+}
+
+/** Main Settings Updates card: shows current app version, live download progress, manual check, and auto-check toggle. */
+@Composable
+private fun SettingsUpdatesCard(autoCheck: Boolean) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val pending by UpdateCheck.pending.collectAsState()
+    val downloadState by Updater.downloadState.collectAsState()
+    var checking by remember { mutableStateOf(false) }
+    var dialogRelease by remember { mutableStateOf<UpdateCheck.Release?>(null) }
+    var statusText by remember { mutableStateOf<String?>(null) }
+
+    dialogRelease?.let { rel ->
+        UpdateDialog(
+            rel,
+            onDismiss = { dialogRelease = null },
+            onNotNow = { shown ->
+                UpdateCheck.snooze(context, shown.version)
+                dialogRelease = null
+            },
+        )
+    }
+
+    val downloading = downloadState as? Updater.DownloadState.Downloading
+    val verifying = downloadState as? Updater.DownloadState.Verifying
+    val installing = downloadState as? Updater.DownloadState.Installing
+    val failed = downloadState as? Updater.DownloadState.Failed
+
+    val summary = when {
+        checking -> com.opentune.i18n.Tr.t("Checking GitHub releases…")
+        verifying != null -> com.opentune.i18n.Tr.f("Verifying Svara {0}…", verifying.release.version)
+        downloading != null -> {
+            val pct = (downloading.progress * 100).toInt().coerceIn(0, 100)
+            if (downloading.totalBytes > 0) {
+                "$pct% · ${Formatter.formatShortFileSize(context, downloading.downloadedBytes)} / ${Formatter.formatShortFileSize(context, downloading.totalBytes)}"
+            } else {
+                com.opentune.i18n.Tr.f("Downloading Svara {0} · {1}%", downloading.release.version, pct)
+            }
+        }
+        installing != null -> com.opentune.i18n.Tr.f("Svara {0} ready to install · tap to open", installing.release.version)
+        failed != null -> com.opentune.i18n.Tr.f("Download failed: {0} · tap to retry", failed.message)
+        pending != null -> com.opentune.i18n.Tr.f("Svara {0} available · tap to update", pending!!.version)
+        statusText != null -> statusText!!
+        else -> com.opentune.i18n.Tr.f("Svara v{0} (build {1})", BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
+    }
+
+    GroupCard {
+        NavRow(
+            title = when {
+                downloading != null -> "Downloading update"
+                verifying != null -> "Verifying update"
+                installing != null -> "Install update"
+                pending != null -> "Update available"
+                else -> "Check for updates"
+            },
+            onClick = {
+                when {
+                    downloading != null -> { dialogRelease = downloading.release; return@NavRow }
+                    verifying != null -> { dialogRelease = verifying.release; return@NavRow }
+                    installing != null -> {
+                        runCatching { Updater.install(context, installing.file) }.onFailure { dialogRelease = installing.release }
+                        return@NavRow
+                    }
+                    failed != null -> { dialogRelease = failed.release; return@NavRow }
+                    pending != null -> { dialogRelease = pending; return@NavRow }
+                }
+                if (checking) return@NavRow
+                checking = true
+                statusText = null
+                scope.launch {
+                    try {
+                        when (val r = UpdateCheck.checkNow(context)) {
+                            is UpdateCheck.Result.Newer -> dialogRelease = r.release
+                            UpdateCheck.Result.UpToDate -> statusText = com.opentune.i18n.Tr.f("Up to date · v{0} (build {1})", BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
+                            UpdateCheck.Result.NoReleases -> statusText = com.opentune.i18n.Tr.t("No newer release published yet")
+                            is UpdateCheck.Result.Failed -> statusText = com.opentune.i18n.Tr.f("Couldn't check: {0}", r.reason)
+                        }
+                    } finally {
+                        checking = false
+                    }
+                }
+            },
+            summary = summary,
+            icon = ImageVector.vectorResource(AppIcons.Update),
+            dot = pending != null || installing != null,
+            busy = checking,
+            badge = if (pending != null && downloading == null) "v${pending!!.version}" else "v${BuildConfig.VERSION_NAME}",
+            summaryMaxLines = 2,
+        )
+        if (downloading != null || verifying != null) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
+                if (downloading != null) {
+                    androidx.compose.material3.LinearProgressIndicator(
+                        progress = { downloading.progress },
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(99.dp)),
+                    )
+                } else {
+                    androidx.compose.material3.LinearProgressIndicator(
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(99.dp)),
+                    )
+                }
+            }
+        }
+        RowDivider()
+        ToggleRow(
+            "Automatic update checks",
+            autoCheck,
+            { v ->
+                AppSettings.updateUi { it.copy(checkForUpdates = v) }
+                UpdateCheck.schedule(context)
+            },
+            summary = "Checks GitHub periodically; Later reminds you in 1 day",
+            icon = ImageVector.vectorResource(AppIcons.Autorenew),
+        )
     }
 }
 
@@ -1886,10 +2021,6 @@ private fun settingsSections(
                 Entry("High performance mode", "120hz 90hz smooth fps refresh rate frame rate scrolling performance battery unrestricted lag") {
                     HighPerformanceRows(ui)
                 },
-                Entry("Streaks on Home", "streak badges milestones hours artists new week home") {
-                    ToggleRow("Streaks on Home", ui.homeStreaks, { v -> AppSettings.updateUi { it.copy(homeStreaks = v) } },
-                        summary = "Your streak, new artists and listening hours on Home", icon = ImageVector.vectorResource(AppIcons.LocalFireDepartment))
-                },
                 Entry("Speed dial", "home most played quick grid shortcuts favourites top") {
                     ToggleRow("Speed dial", ui.speedDial, { v -> AppSettings.updateUi { it.copy(speedDial = v) } }, summary = "Your most-played songs, albums and artists at the top of Home", icon = ImageVector.vectorResource(AppIcons.GridView))
                 },
@@ -2443,7 +2574,7 @@ private fun settingsSections(
                                 checkingUpdates = false
                             }
                         }
-                    }, summary = pendingUpdate?.let { com.opentune.i18n.Tr.f("NepTune {0} is ready to install. You have {1}.", it.version, BuildConfig.VERSION_NAME) } ?: com.opentune.i18n.Tr.f("Current version: {0}", BuildConfig.VERSION_NAME), icon = ImageVector.vectorResource(AppIcons.Update), dot = pendingUpdate != null, busy = checkingUpdates)
+                    }, summary = pendingUpdate?.let { com.opentune.i18n.Tr.f("Svara {0} is ready to install. You have {1}.", it.version, BuildConfig.VERSION_NAME) } ?: com.opentune.i18n.Tr.f("Current version: {0} (build {1})", BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE), icon = ImageVector.vectorResource(AppIcons.Update), dot = pendingUpdate != null, busy = checkingUpdates)
                 },
                 Entry("Check for updates automatically", "update new version release auto") {
                     ToggleRow("Check for updates automatically", ui.checkForUpdates, { v -> AppSettings.updateUi { it.copy(checkForUpdates = v) }; com.opentune.data.UpdateCheck.schedule(context) }, summary = "Checks GitHub for new versions and offers updates", icon = ImageVector.vectorResource(AppIcons.Autorenew))

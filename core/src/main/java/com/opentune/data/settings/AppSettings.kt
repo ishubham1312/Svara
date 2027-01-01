@@ -691,8 +691,6 @@ data class InterfaceSettings(
     val recentsAsGrid: Boolean = false,
     /** Speed dial at the top of Home: the most-played songs, albums and artists. */
     val speedDial: Boolean = true,
-    /** Listening streaks and small milestones under Home's greeting. */
-    val homeStreaks: Boolean = true,
     /** The daylist card near the top of Home. */
     val homeDaylist: Boolean = true,
     /** The Podcasts tab in the dock and podcast rows on Home; off, both are left out. */

@@ -129,9 +129,9 @@ class WrappedLookups(
 
 /** The pages of the story, in order, each with how long it stays before the next. */
 internal enum class Slide(val ms: Int, val hue: Double) {
-    INTRO(6_500, 300.0), MINUTES(6_500, 345.0), DAY(7_000, 145.0), CLOCK(7_000, 175.0), GENRES(6_500, 15.0),
-    TOP_ARTIST(9_000, 160.0), ARTISTS(7_000, 115.0), TOP_SONG(9_500, 235.0), SONGS(7_000, 320.0), ALBUMS(7_000, 180.0),
-    SUMMARY(0, 290.0),
+    INTRO(6_500, 282.0), MINUTES(6_500, 325.0), DAY(7_000, 255.0), CLOCK(7_000, 205.0), GENRES(6_500, 18.0),
+    TOP_ARTIST(9_000, 165.0), ARTISTS(7_000, 268.0), TOP_SONG(9_500, 235.0), SONGS(7_000, 310.0), ALBUMS(7_000, 195.0),
+    SUMMARY(0, 278.0),
 }
 
 /** Which pages there's enough history for: none without the data to fill it. */
@@ -169,14 +169,14 @@ internal data class Palette(val top: Color, val glow: Color, val bottom: Color, 
 internal fun paletteFor(seed: Color?, hue: Double, bright: Boolean = false): Palette {
     val read = seed?.let { Hct.fromInt(it.toArgb()) }?.takeIf { it.chroma >= 10 }
     val h = read?.hue ?: hue
-    val chroma = read?.chroma?.coerceIn(26.0, 46.0) ?: 34.0
-    val lift = if (bright) 8.0 else 0.0
+    val chroma = read?.chroma?.coerceIn(28.0, 48.0) ?: 38.0
+    val lift = if (bright) 6.0 else 0.0
     fun tone(c: Double, t: Double) = Color(Hct.from(h, c, t).toInt())
     return Palette(
-        top = tone(chroma, 25.0 + lift),
-        glow = tone(chroma + 6, 36.0 + lift),
-        bottom = tone(chroma * 0.7, 9.0 + lift / 2),
-        accent = tone(maxOf(chroma, 52.0), 80.0),
+        top = tone(chroma, 22.0 + lift),
+        glow = tone(chroma + 8, 35.0 + lift),
+        bottom = tone(chroma * 0.65, 6.0 + lift / 3),
+        accent = tone(maxOf(chroma, 54.0), 82.0),
     )
 }
 
@@ -410,14 +410,33 @@ fun WrappedScreen(
                     })
                 }
             }
-            NameRow(label, Modifier.statusBarsPadding().padding(top = 58.dp).padding(horizontal = 20.dp))
         }
 
-        // ---- Chrome: the buttons, then the page bars under them ----
+        // ---- Chrome: page bars on top, then one tidy header row below ----
+        StoryBar(
+            slides.size.coerceAtLeast(1),
+            index,
+            { if (s == null) 0f else progress },
+            Modifier.statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 12.dp),
+        )
         Row(
-            Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(top = 4.dp, end = 8.dp),
+            Modifier.fillMaxWidth().statusBarsPadding().padding(top = 24.dp, start = 20.dp, end = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SvaraMarkIcon(height = 16.dp)
+                Text(label, style = type(14.sp, FontWeight.SemiBold, Color.White.copy(alpha = 0.94f)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (held && s != null && shown != Slide.SUMMARY) {
+                    Text(
+                        "Paused",
+                        style = type(11.sp, FontWeight.SemiBold, Color.White.copy(alpha = 0.86f)),
+                        modifier = Modifier
+                            .storyGlassCard(corner = 99.dp, tintAlpha = 0.14f, borderAlpha = 0.22f)
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                    )
+                }
+            }
             if (music != null) {
                 MusicButton(
                     offer = offer,
@@ -435,10 +454,9 @@ fun WrappedScreen(
             }
             StoryClose(onBack)
         }
-        StoryBar(slides.size.coerceAtLeast(1), index, { if (s == null) 0f else progress }, Modifier.statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 46.dp))
-        if (s != null) {
+        if (s != null && shown != Slide.SUMMARY) {
             StoryShareButton(
-                onClick = { share(summaryLine = shown == Slide.SUMMARY) },
+                onClick = { share(summaryLine = false) },
                 modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = 16.dp, bottom = 16.dp),
             )
         }
@@ -450,8 +468,8 @@ private const val LOOKUP_MS = 4_000L
 private const val MIN_GATHER_MS = 1_400L
 private const val TURN_MS = 650
 private const val WASH_MS = 900
-/** Where a page's words start, under the bars and the name row. */
-internal val CONTENT_TOP = 92.dp
+/** Where a page's words start, under the story bars and header row. */
+internal val CONTENT_TOP = 82.dp
 
 private fun periodStart(period: WrappedPeriod, now: Long): Long = when (period) {
     WrappedPeriod.YEAR -> Calendar.getInstance().apply {
@@ -473,22 +491,35 @@ private fun Gathering(still: Boolean, modifier: Modifier) {
     }
     androidx.compose.foundation.layout.BoxWithConstraints(modifier.padding(horizontal = 28.dp), contentAlignment = Alignment.Center) {
     val k = storyScale(maxWidth, maxHeight)
-    val ring = minOf(maxWidth * 0.66f, maxHeight * 0.4f)
+    val ring = minOf(maxWidth * 0.56f, maxHeight * 0.34f)
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Canvas(Modifier.size(ring)) {
-            val w = 3.dp.toPx()
-            listOf(Triple(1f, 1f, 250f), Triple(0.78f, -1.6f, 200f), Triple(0.56f, 2.2f, 150f)).forEach { (f, speed, sweep) ->
-                val r = size.minDimension / 2f * f - w
-                drawArc(
-                    Color.White.copy(alpha = 0.35f + 0.5f * f), spin * speed, sweep, false,
-                    Offset(center.x - r, center.y - r), Size(r * 2, r * 2), style = Stroke(w, cap = StrokeCap.Round),
+        Box(Modifier.size(ring), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                val w = 3.dp.toPx()
+                drawCircle(
+                    Brush.radialGradient(listOf(SvaraVioletMid.copy(alpha = 0.24f), Color.Transparent), center, size.minDimension * 0.52f),
+                    size.minDimension * 0.52f,
+                    center,
                 )
+                listOf(
+                    Triple(1f, 1f, 250f) to SvaraVioletTop.copy(alpha = 0.85f),
+                    Triple(0.78f, -1.6f, 200f) to SvaraVioletMid.copy(alpha = 0.72f),
+                    Triple(0.56f, 2.2f, 150f) to Color.White.copy(alpha = 0.58f),
+                ).forEach { (cfg, color) ->
+                    val (f, speed, sweep) = cfg
+                    val r = size.minDimension / 2f * f - w
+                    drawArc(
+                        color, spin * speed, sweep, false,
+                        Offset(center.x - r, center.y - r), Size(r * 2, r * 2), style = Stroke(w, cap = StrokeCap.Round),
+                    )
+                }
             }
+            SvaraMarkIcon(height = ring * 0.28f)
         }
-        Spacer(Modifier.height(40.dp * k))
-        Text("Gathering your year…", style = type(28.sp * k, FontWeight.SemiBold))
-        Spacer(Modifier.height(10.dp * k))
-        Text("Your songs, artists and hours, counted on this phone.", style = type(17.sp * k, FontWeight.Normal, Soft).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center))
+        Spacer(Modifier.height(34.dp * k))
+        Text("Gathering your year…", style = type(27.sp * k, FontWeight.SemiBold))
+        Spacer(Modifier.height(8.dp * k))
+        Text("Your songs, artists and hours,\ncounted on this phone.", style = type(16.sp * k, FontWeight.Normal, Soft).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center))
     }
     }
 }
@@ -502,28 +533,28 @@ private fun MusicButton(offer: Boolean, on: Boolean, onToggle: () -> Unit, onOff
     if (offer) {
         Row(
             Modifier
-                .padding(end = 4.dp)
                 .height(34.dp)
-                .clip(CircleShape)
-                .border(1.dp, Color.White.copy(alpha = 0.4f), CircleShape)
+                .storyGlassCard(corner = 99.dp, tintAlpha = 0.14f, borderAlpha = 0.28f)
                 .clickable(role = Role.Button, onClick = onOffer)
-                .padding(start = 10.dp, end = 14.dp),
+                .padding(start = 10.dp, end = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(ImageVector.vectorResource(AppIcons.PlayArrow), null, tint = Color.White, modifier = Modifier.size(18.dp))
+            Icon(ImageVector.vectorResource(AppIcons.PlayArrow), null, tint = Color.White, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(4.dp))
-            Text("Play calm music", style = type(13.sp, FontWeight.Medium))
+            Text("Calm music", style = type(12.sp, FontWeight.SemiBold))
         }
     } else {
         Box(
             Modifier
-                .size(40.dp)
+                .size(38.dp)
                 .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.12f), CircleShape)
+                .border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape)
                 .clickable(onClick = onToggle)
                 .semantics { role = Role.Button; contentDescription = if (on) "Mute" else "Unmute" },
             contentAlignment = Alignment.Center,
         ) {
-            Icon(if (on) ImageVector.vectorResource(AppIcons.VolumeUp) else ImageVector.vectorResource(AppIcons.VolumeOff), null, tint = Color.White, modifier = Modifier.size(22.dp))
+            Icon(if (on) ImageVector.vectorResource(AppIcons.VolumeUp) else ImageVector.vectorResource(AppIcons.VolumeOff), null, tint = Color.White, modifier = Modifier.size(19.dp))
         }
     }
 }
@@ -540,8 +571,9 @@ fun WrappedBanner(heading: String, line: String, onClick: () -> Unit, modifier: 
     Box(
         modifier
             .fillMaxWidth()
-            .height(184.dp)
+            .height(188.dp)
             .clip(AppShapes.extraLarge)
+            .border(1.dp, Color.White.copy(alpha = 0.14f), AppShapes.extraLarge)
             .wash(look.glow, look.top, look.bottom)
             .clickable(onClick = onClick)
             .semantics { role = Role.Button },
@@ -566,17 +598,20 @@ fun WrappedBanner(heading: String, line: String, onClick: () -> Unit, modifier: 
             // The wall fades out behind the words.
             Box(
                 Modifier.matchParentSize().background(
-                    Brush.horizontalGradient(0f to look.bottom, 0.45f to look.bottom.copy(alpha = 0.92f), 0.72f to look.bottom.copy(alpha = 0.25f), 1f to Color.Transparent),
+                    Brush.horizontalGradient(0f to look.bottom, 0.48f to look.bottom.copy(alpha = 0.94f), 0.74f to look.bottom.copy(alpha = 0.28f), 1f to Color.Transparent),
                 ),
             )
         }
-        Column(Modifier.fillMaxHeight().padding(22.dp).widthIn(max = 230.dp), verticalArrangement = Arrangement.SpaceBetween) {
+        Column(Modifier.fillMaxHeight().padding(22.dp).widthIn(max = 236.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Column {
-                Text("Wrapped", style = type(12.sp, FontWeight.SemiBold, look.accent).copy(letterSpacing = 1.4.sp))
-                Spacer(Modifier.height(6.dp))
-                Text(heading, style = type(26.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SvaraMarkIcon(height = 13.dp)
+                    Text("WRAPPED", style = type(11.sp, FontWeight.Bold, look.accent).copy(letterSpacing = 1.6.sp))
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(heading, style = type(25.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(4.dp))
-                Text(line, style = type(14.sp, FontWeight.Normal, Color.White.copy(alpha = 0.75f)).copy(lineHeight = 19.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(line, style = type(13.sp, FontWeight.Normal, Color.White.copy(alpha = 0.78f)).copy(lineHeight = 18.sp), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Row(
                 Modifier.clip(CircleShape).background(Color.White).padding(start = 12.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),

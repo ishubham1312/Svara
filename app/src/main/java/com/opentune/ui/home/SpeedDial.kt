@@ -85,7 +85,6 @@ internal fun SpeedDialSection(
     items: List<ShelfItem>,
     /** The grey line over the title: YouTube Music's (the account's name), or the first name. */
     strapline: String,
-    avatarUrl: String?,
     onItemClick: (ShelfItem) -> Unit,
     onOpenAll: () -> Unit,
     title: String = SpeedDial.TITLE,
@@ -98,8 +97,6 @@ internal fun SpeedDialSection(
             Modifier.fillMaxWidth().clickable(onClickLabel = "Show all", onClick = onOpenAll).padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Artwork(avatarUrl, Modifier.size(48.dp), CircleShape, placeholder = ImageVector.vectorResource(AppIcons.Person))
-            Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 if (strapline.isNotBlank()) {
                     Text(com.opentune.ui.theme.tr(strapline).uppercase(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)

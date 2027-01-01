@@ -206,10 +206,17 @@ fun AppRoot(vm: PlayerViewModel) {
         lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
             com.opentune.data.Usage.active()
             com.opentune.ui.components.Support.usedToday(appContext)
-            // Refresh addons quietly in background; Update/WhatsNew/Support prompts removed.
+            com.opentune.data.UpdateCheck.schedule(appContext)
             kotlinx.coroutines.delay(4_000)
+            var ticks = 0
             while (true) {
+                if (ticks % 3 == 0 && chromeUi.checkForUpdates && update == null &&
+                    com.opentune.data.Updater.downloadState.value is com.opentune.data.Updater.DownloadState.Idle
+                ) {
+                    com.opentune.data.UpdateCheck.checkIfDue(appContext)?.let { update = it }
+                }
                 com.opentune.data.addons.AddonRefresh.refresh()
+                ticks++
                 kotlinx.coroutines.delay(10 * 60 * 1000L)
             }
         }
@@ -231,7 +238,7 @@ fun AppRoot(vm: PlayerViewModel) {
         com.opentune.ui.settings.UpdateDialog(
             r,
             onDismiss = { update = null },
-            onNotNow = { shown -> com.opentune.data.UpdateCheck.skip(appContext, shown.version); update = null },
+            onNotNow = { shown -> com.opentune.data.UpdateCheck.snooze(appContext, shown.version); update = null },
         )
     }
     // An AerTune add link (opentune://add-source?url=...): the install sheet floats over

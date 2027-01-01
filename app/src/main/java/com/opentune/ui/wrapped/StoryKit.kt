@@ -2,6 +2,7 @@ package com.opentune.ui.wrapped
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
@@ -73,29 +75,71 @@ import com.opentune.ui.theme.Text
 /*
  * The pieces Wrapped, the Replay story and the Replay page share, so the three read as
  * one family: the wash behind a page, the name row and page bars at its top, the round
- * buttons, and pictures that fall back to a coloured monogram rather than a grey box.
+ * buttons, frosted glass cards, and pictures that fall back to a coloured monogram.
  */
 
-/** The page's wash: dark at the foot, its colour at the head, with a soft light up and to the right. */
+internal val SvaraVioletTop = Color(0xFFC99EFF)
+internal val SvaraVioletMid = Color(0xFFB17AF9)
+internal val SvaraVioletBottom = Color(0xFF8C52E5)
+
+/** Translucent glass panel used across Wrapped slides for visual structure and crisp contrast. */
+internal fun Modifier.storyGlassCard(
+    corner: Dp = 20.dp,
+    tint: Color = Color.White,
+    tintAlpha: Float = 0.08f,
+    border: Color = Color.White,
+    borderAlpha: Float = 0.14f,
+): Modifier {
+    val shape = RoundedCornerShape(corner)
+    return this
+        .clip(shape)
+        .background(tint.copy(alpha = tintAlpha), shape)
+        .border(1.dp, border.copy(alpha = borderAlpha), shape)
+}
+
+/** The page's wash: deep obsidian-rich foot, luminous head, and soft layered ambient lights. */
 internal fun Modifier.wash(top: Color, glow: Color, bottom: Color): Modifier = drawBehind {
-    drawRect(Brush.verticalGradient(0f to top, 0.55f to lerp(top, bottom, 0.55f), 1f to bottom))
-    drawRect(Brush.radialGradient(listOf(glow.copy(alpha = 0.75f), glow.copy(alpha = 0f)), Offset(size.width * 0.78f, size.height * 0.3f), size.width * 0.95f))
-    drawRect(Brush.radialGradient(listOf(glow.copy(alpha = 0.35f), glow.copy(alpha = 0f)), Offset(size.width * 0.1f, size.height * 0.82f), size.width * 0.8f))
+    drawRect(Brush.verticalGradient(0f to top, 0.52f to lerp(top, bottom, 0.58f), 1f to bottom))
+    drawRect(Brush.radialGradient(listOf(glow.copy(alpha = 0.8f), glow.copy(alpha = 0f)), Offset(size.width * 0.82f, size.height * 0.24f), size.width * 0.98f))
+    drawRect(Brush.radialGradient(listOf(glow.copy(alpha = 0.36f), glow.copy(alpha = 0f)), Offset(size.width * 0.08f, size.height * 0.84f), size.width * 0.85f))
+    drawRect(Brush.radialGradient(listOf(SvaraVioletBottom.copy(alpha = 0.14f), Color.Transparent), Offset(size.width * 0.5f, size.height * 0.52f), size.maxDimension * 0.72f))
 }
 
 internal fun Modifier.wash(look: Palette): Modifier = wash(look.top, look.glow, look.bottom)
 
-/** "Wrapped 26" or "Replay · This week" at the left, the NepTune mark and name at the right. */
+/** Small Svara 5-bar waveform mark in Svara's signature vertical violet gradient. */
+@Composable
+internal fun SvaraMarkIcon(height: Dp = 18.dp, tint: Color? = null, modifier: Modifier = Modifier) {
+    val mark = remember { markPath() }
+    val width = height * ((com.opentune.ui.components.MARK_RIGHT - com.opentune.ui.components.MARK_LEFT) / (com.opentune.ui.components.MARK_BOTTOM - com.opentune.ui.components.MARK_TOP))
+    Canvas(modifier.size(width = width, height = height)) {
+        val m = this.size.height / (com.opentune.ui.components.MARK_BOTTOM - com.opentune.ui.components.MARK_TOP)
+        translate(-com.opentune.ui.components.MARK_LEFT * m, -com.opentune.ui.components.MARK_TOP * m) {
+            scale(m, m, Offset.Zero) {
+                if (tint != null) {
+                    drawPath(mark, tint)
+                } else {
+                    drawPath(
+                        mark,
+                        Brush.verticalGradient(
+                            listOf(SvaraVioletTop, SvaraVioletMid, SvaraVioletBottom),
+                            startY = com.opentune.ui.components.MARK_TOP,
+                            endY = com.opentune.ui.components.MARK_BOTTOM,
+                        ),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** "Wrapped 26" or "Replay · This week" at the left, the Svara mark and name at the right. */
 @Composable
 internal fun NameRow(label: String, modifier: Modifier = Modifier, size: TextUnit = 14.sp) {
     val k = size.value / 14f
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = type(size, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        val mark = remember { markPath() }
-        Canvas(Modifier.size(width = 20.dp * k, height = 18.dp * k)) {
-            val m = this.size.height / (com.opentune.ui.components.MARK_BOTTOM - com.opentune.ui.components.MARK_TOP)
-            translate(-com.opentune.ui.components.MARK_LEFT * m, -com.opentune.ui.components.MARK_TOP * m) { scale(m, m, Offset.Zero) { drawPath(mark, Color.White) } }
-        }
+        Text(label, style = type(size, FontWeight.SemiBold, Color.White.copy(alpha = 0.94f)), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        SvaraMarkIcon(height = 17.dp * k)
         Spacer(Modifier.width(6.dp * k))
         Text("Svara", style = type(size, FontWeight.SemiBold))
     }
@@ -107,7 +151,7 @@ internal fun StoryBar(count: Int, index: Int, progress: () -> Float, modifier: M
     Row(modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
         repeat(count) { i ->
             Box(
-                Modifier.weight(1f).height(3.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.28f))
+                Modifier.weight(1f).height(3.5.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.22f))
                     .drawWithContent {
                         val f = when {
                             i < index -> 1f
@@ -121,17 +165,19 @@ internal fun StoryBar(count: Int, index: Int, progress: () -> Float, modifier: M
     }
 }
 
-/** The story's round button with no ground of its own: Close, at the top right. */
+/** The story's round glass button: Close, at the top right. */
 @Composable
 internal fun StoryClose(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier
-            .size(40.dp)
+            .size(38.dp)
             .clip(CircleShape)
+            .background(Color.White.copy(alpha = 0.12f), CircleShape)
+            .border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape)
             .clickable(onClick = onClick)
             .semantics { role = Role.Button; contentDescription = "Close" },
         contentAlignment = Alignment.Center,
-    ) { Icon(ImageVector.vectorResource(AppIcons.Close), null, tint = Color.White, modifier = Modifier.size(24.dp)) }
+    ) { Icon(ImageVector.vectorResource(AppIcons.Close), null, tint = Color.White, modifier = Modifier.size(20.dp)) }
 }
 
 /** The story's share button, at the bottom right of every page. */
@@ -141,11 +187,12 @@ internal fun StoryShareButton(onClick: () -> Unit, modifier: Modifier = Modifier
         modifier
             .size(44.dp)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.16f))
+            .background(Color.White.copy(alpha = 0.14f), CircleShape)
+            .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape)
             .clickable(onClick = onClick)
             .semantics { role = Role.Button; contentDescription = "Share this page" },
         contentAlignment = Alignment.Center,
-    ) { Icon(ImageVector.vectorResource(AppIcons.IosShare), null, tint = Color.White, modifier = Modifier.size(22.dp)) }
+    ) { Icon(ImageVector.vectorResource(AppIcons.IosShare), null, tint = Color.White, modifier = Modifier.size(20.dp)) }
 }
 
 /**

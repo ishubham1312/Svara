@@ -1,60 +1,67 @@
 package com.opentune.ui.settings
 
-import com.opentune.ui.theme.AppShapes
-
-import com.opentune.ui.theme.tabular
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.text.format.Formatter
-import androidx.compose.foundation.clickable
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.Alignment
-import androidx.compose.material3.Button
-import androidx.compose.material3.TextButton
-import com.opentune.ui.theme.Icon
-import com.opentune.ui.components.FloatingCard
-import com.opentune.ui.components.ReleaseHero
-import com.opentune.ui.components.ReleaseNotes
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import com.opentune.ui.theme.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import com.opentune.BuildConfig
 import com.opentune.data.UpdateCheck
 import com.opentune.data.Updater
-import com.opentune.ui.components.FloatingDialog
-import com.opentune.ui.components.SheetButton
+import com.opentune.ui.components.FloatingCard
+import com.opentune.ui.components.ReleaseHero
+import com.opentune.ui.components.ReleaseNotes
+import com.opentune.ui.theme.AppIcons
+import com.opentune.ui.theme.AppShapes
+import com.opentune.ui.theme.Icon
+import com.opentune.ui.theme.Text
+import com.opentune.ui.theme.tabular
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.vectorResource
-import com.opentune.ui.theme.AppIcons
 
 /**
  * Downloading a release's APK and handing it to Android's installer, with the
- * progress and the error to show: the update dialog's and the update lock's.
+ * progress and the error to show: used by the mandatory update lock screen.
  */
 internal class UpdateInstall(private val context: android.content.Context, private val scope: kotlinx.coroutines.CoroutineScope, found: UpdateCheck.Release) {
     /** Swapped for a newer release if one came out since it was found. */
@@ -67,7 +74,7 @@ internal class UpdateInstall(private val context: android.content.Context, priva
     fun start(onHandedOver: () -> Unit = {}) {
         if (!Updater.canInstall(context)) {
             runCatching { context.startActivity(Updater.allowInstallsIntent(context)) }
-            error = "Allow NepTune to install apps, then tap Update again."
+            error = "Allow Svara to install apps, then tap Update again."
             return
         }
         error = null
@@ -105,71 +112,194 @@ internal fun rememberUpdateInstall(found: UpdateCheck.Release): UpdateInstall {
 }
 
 /**
- * A newer release: what changed, and a button that downloads the APK for
- * this phone and opens Android's installer. Falls back to the release page
- * when the release has no APK to offer.
+ * A newer Svara release: shows release details, live download progress, a
+ * "Run in background" button (keeps downloading via notification), "Later"
+ * (reminds again in 1 day), and auto-launches the installer on completion.
  */
 @Composable
 fun UpdateDialog(found: UpdateCheck.Release, onDismiss: () -> Unit, onNotNow: (UpdateCheck.Release) -> Unit = { onDismiss() }) {
     val context = LocalContext.current
-    val install = rememberUpdateInstall(found)
-    val release = install.release
-    val progress = install.progress
-    val error = install.error
-    val kept = install.kept
-    val apk = release.apk
-    fun start() = install.start(onHandedOver = onDismiss)
+    val downloadState by Updater.downloadState.collectAsState()
+    var permissionError by remember { mutableStateOf<String?>(null) }
+    var kept by remember { mutableStateOf(Updater.cachedBytes(context)) }
+    val notifPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        onDismiss()
+    }
+
+    val activeDownload = downloadState as? Updater.DownloadState.Downloading
+    val verifying = downloadState as? Updater.DownloadState.Verifying
+    val installing = downloadState as? Updater.DownloadState.Installing
+    val failed = downloadState as? Updater.DownloadState.Failed
+
+    val activeRelease = activeDownload?.release ?: verifying?.release ?: installing?.release ?: found
+    val isBusy = activeDownload != null || verifying != null
+    val apk = activeRelease.apk
+
+    // Close the dialog cleanly once the installer is handed off.
+    LaunchedEffect(installing?.file?.absolutePath) {
+        if (installing != null) {
+            kept = Updater.cachedBytes(context)
+            onDismiss()
+        }
+    }
+
+    fun startDownload() {
+        if (apk == null) {
+            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, activeRelease.page.toUri())) }
+            onDismiss()
+            return
+        }
+        if (!Updater.canInstall(context)) {
+            runCatching { context.startActivity(Updater.allowInstallsIntent(context)) }
+            permissionError = "Allow Svara to install apps, then tap Update now again."
+            return
+        }
+        permissionError = null
+        Updater.startDownload(context, activeRelease)
+    }
+
+    fun moveToBackground() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            onDismiss()
+        }
+    }
 
     FloatingCard(
-        onDismiss = onDismiss,
-        title = "A new NepTune",
-        dismissible = progress == null,
+        onDismiss = {
+            if (isBusy) moveToBackground() else onDismiss()
+        },
+        title = if (isBusy) "Downloading update" else "Svara update available",
+        dismissible = true,
         actions = {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp)) {
-                Button(enabled = progress == null, onClick = {
-                    if (apk == null) {
-                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, release.page.toUri())) }
-                        onDismiss()
-                    } else start()
-                }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                    Text(if (progress != null) "Downloading…" else if (apk == null) "Open release page" else "Update NepTune")
+            Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                when {
+                    isBusy -> {
+                        Button(onClick = ::moveToBackground, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                            Text("Run in background", fontWeight = FontWeight.SemiBold)
+                        }
+                        TextButton(onClick = { Updater.cancelDownload(context) }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Cancel download")
+                        }
+                    }
+                    failed != null -> {
+                        Button(onClick = ::startDownload, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                            Text("Retry download", fontWeight = FontWeight.SemiBold)
+                        }
+                        TextButton(onClick = {
+                            Updater.clearDownloadState()
+                            onNotNow(activeRelease)
+                        }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Later")
+                        }
+                    }
+                    else -> {
+                        Button(onClick = ::startDownload, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                            Text(if (apk == null) "Open release page" else "Update now", fontWeight = FontWeight.SemiBold)
+                        }
+                        TextButton(onClick = { onNotNow(activeRelease) }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Later")
+                        }
+                        Text(
+                            "Reminds you again in 1 day",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                        )
+                    }
                 }
-                TextButton(onClick = {
-                    if (progress != null) install.cancel() else onNotNow(release)
-                }, modifier = Modifier.fillMaxWidth()) { Text(if (progress != null) "Cancel download" else "Not now") }
             }
         },
     ) {
-        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
-            .padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            ReleaseHero(release.version, com.opentune.i18n.Tr.f("Update available · you have {0}", BuildConfig.VERSION_NAME))
-            ReleaseNotes(release.notes)
+        Column(
+            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            ReleaseHero(
+                activeRelease.version,
+                com.opentune.i18n.Tr.f("Update available · you have {0} (build {1})", BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
+            )
             if (apk != null) {
-                Column(Modifier.fillMaxWidth().clip(AppShapes.large)
-                    .background(MaterialTheme.colorScheme.surfaceContainer).padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Ready for your phone", style = MaterialTheme.typography.titleMedium)
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(AppShapes.large)
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f), AppShapes.large)
+                        .padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        when {
+                            verifying != null -> "Verifying integrity…"
+                            activeDownload != null -> "Downloading in progress"
+                            else -> "Ready to download"
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         Icon(ImageVector.vectorResource(AppIcons.Android), null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(apk.name, style = MaterialTheme.typography.bodyMedium)
-                            Text(if (apk.bytes > 0) com.opentune.i18n.Tr.f("Android app · {0}", Formatter.formatShortFileSize(context, apk.bytes)) else "Android app",
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(apk.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                            val sizeLine = buildString {
+                                if (apk.bytes > 0) append(Formatter.formatShortFileSize(context, apk.bytes))
+                                else append("Android APK")
+                                if (apk.sha256 != null || activeRelease.sums != null) append(" · SHA-256 verified")
+                            }
+                            Text(sizeLine, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
-                    progress?.let { p ->
-                        LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth())
-                        Text(com.opentune.i18n.Tr.f("Downloading · {0}%", (p * 100).toInt()), style = MaterialTheme.typography.labelMedium.tabular)
-                    }
-                    if (progress == null && kept > 0) TextButton(onClick = { Updater.deleteCached(context); install.kept = 0 }) {
-                        Text(com.opentune.i18n.Tr.f("Remove saved update ({0})", Formatter.formatShortFileSize(context, kept)))
+                    when {
+                        verifying != null -> {
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(99.dp)))
+                            Text("Checking SHA-256 checksum before installing…", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        activeDownload != null -> {
+                            LinearProgressIndicator(
+                                progress = { activeDownload.progress },
+                                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(99.dp)),
+                            )
+                            val pct = (activeDownload.progress * 100).toInt().coerceIn(0, 100)
+                            val details = buildString {
+                                append("$pct%")
+                                if (activeDownload.totalBytes > 0) {
+                                    append(" · ${Formatter.formatShortFileSize(context, activeDownload.downloadedBytes)} / ${Formatter.formatShortFileSize(context, activeDownload.totalBytes)}")
+                                } else if (activeDownload.downloadedBytes > 0) {
+                                    append(" · ${Formatter.formatShortFileSize(context, activeDownload.downloadedBytes)}")
+                                }
+                                if (activeDownload.speedBytesPerSec > 0) {
+                                    append(" · ${Formatter.formatShortFileSize(context, activeDownload.speedBytesPerSec)}/s")
+                                }
+                            }
+                            Text(details, style = MaterialTheme.typography.labelMedium.tabular, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                "You can move this download to the background — progress will stay in your notifications and the installer opens automatically when finished.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        kept > 0 -> {
+                            TextButton(onClick = { Updater.deleteCached(context); kept = 0 }) {
+                                Text(com.opentune.i18n.Tr.f("Remove saved update ({0})", Formatter.formatShortFileSize(context, kept)))
+                            }
+                        }
                     }
                 }
             }
-            error?.let {
-                Text(it, color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodyMedium,
+            ReleaseNotes(activeRelease.notes)
+            (permissionError ?: failed?.message)?.let { msg ->
+                Text(
+                    msg,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.fillMaxWidth().clip(AppShapes.medium)
-                        .background(MaterialTheme.colorScheme.errorContainer).padding(16.dp))
+                        .background(MaterialTheme.colorScheme.errorContainer).padding(16.dp),
+                )
             }
             Spacer(Modifier.height(4.dp))
         }

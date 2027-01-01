@@ -277,7 +277,6 @@ fun HomeScreen(
     val discover = remember(discoverMixes, hidden) {
         discoverMixes.mapNotNull { m -> hidden.songs(m.songs).takeIf { it.size >= 6 }?.let { m.copy(songs = it) } }
     }
-    val badges = rememberHomeDerived("badges", records, initial = emptyList()) { com.opentune.data.history.Streaks.badges(records) }
     // Spotify's own mixes for the listener, when Spotify is connected (see SpotifySync).
     val spotifyConnected by com.opentune.ui.spotify.SpotifyConnection.connected.collectAsState()
     val spotifyMixesAll by com.opentune.data.spotify.SpotifySync.mixes.collectAsState()
@@ -432,14 +431,13 @@ fun HomeScreen(
                     }
                 }
             }
-            if (ui.homeStreaks && badges.isNotEmpty()) item(key = "streaks", contentType = "streaks") { StreakPills(badges) }
             // Festival, location, NepTune/OpenTune announcement cards intentionally omitted on Home.
             // Home's top stays put: Speed dial, the daylist, Quick picks. Under it, the rows made
             // for you and YouTube Music's shelves in an order of their own (see HomeLayout).
             if ("speed-dial" in on && ui.speedDial && speedDial.size >= SPEED_DIAL_MIN) item(key = "speed-dial", contentType = "speed-dial") {
                 SpeedDialSection(speedDial,
                     strapline = feed.speedDial?.subtitle?.takeIf { it.isNotBlank() } ?: account?.name?.substringBefore(' ').orEmpty(),
-                    avatarUrl = account?.thumbnailUrl, onItemClick = onItemClick, onOpenAll = onOpenSpeedDial,
+                    onItemClick = onItemClick, onOpenAll = onOpenSpeedDial,
                     title = runtime.title("speed-dial", "Speed dial"))
             }
             if ("mixes" in on && ui.homeDaylist && daylist != null) item(key = "daylist", contentType = "daylist") {
@@ -824,35 +822,6 @@ internal fun DaylistHero(mix: com.opentune.data.history.DailyMixes.Mix, onPlay: 
                 } else {
                     Artwork(covers.firstOrNull(), Modifier.size(112.dp), androidx.compose.ui.graphics.RectangleShape)
                 }
-            }
-        }
-    }
-}
-
-/** Streaks and milestones, small, in one row under the greeting. */
-@Composable
-internal fun StreakPills(badges: List<com.opentune.data.history.Streaks.Badge>) {
-    androidx.compose.foundation.lazy.LazyRow(
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
-    ) {
-        items(badges.size) { i ->
-            val (icon, text) = when (val b = badges[i]) {
-                is com.opentune.data.history.Streaks.Badge.DayStreak ->
-                    ImageVector.vectorResource(AppIcons.LocalFireDepartment) to com.opentune.i18n.Tr.f("{0}-day streak", b.days)
-                is com.opentune.data.history.Streaks.Badge.NewArtists ->
-                    ImageVector.vectorResource(AppIcons.AutoAwesome) to com.opentune.i18n.Tr.f("{0} new artists this week", b.count)
-                is com.opentune.data.history.Streaks.Badge.ArtistHours ->
-                    ImageVector.vectorResource(AppIcons.Headphones) to (if (b.hours == 1) com.opentune.i18n.Tr.f("Your first hour of {0}", b.artist)
-                    else com.opentune.i18n.Tr.f("{0} hours of {1}", b.hours, b.artist))
-            }
-            Row(
-                Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(start = 10.dp, end = 14.dp, top = 7.dp, bottom = 7.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(icon, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.width(6.dp))
-                Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
             }
         }
     }

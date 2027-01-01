@@ -458,9 +458,15 @@
             </intent-filter>
         </receiver>
 
-        <!-- The package installer's answers while an update installs. -->
+        <!-- The package installer's answers and notification actions while an update downloads/installs. -->
         <receiver
             android:name=".data.Updater$StatusReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".data.Updater$CancelReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".data.Updater$InstallReceiver"
             android:exported="false" />
 
         <!-- WorkManager's foreground service, declared for the download jobs' type. -->

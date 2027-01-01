@@ -182,7 +182,7 @@ class ExpressiveLookScreenshotTest {
         }
     }
 
-    /** Home's mixes and streak pills on plain cards, the switches and the segmented picker. */
+    /** Home's mixes on plain cards, the switches and the segmented picker. */
     @Test fun tonalCards() {
         val songs = List(8) { Song("v$it", "Song $it", "Artist $it", null) }
         val mixes = listOf("Chill mix", "Workout mix", "Throwback mix", "Focus mix").mapIndexed { i, t ->
@@ -192,11 +192,6 @@ class ExpressiveLookScreenshotTest {
             OpenTuneTheme(theme) {
                 Surface(color = MaterialTheme.colorScheme.background) {
                     Column {
-                        com.opentune.ui.home.StreakPills(listOf(
-                            com.opentune.data.history.Streaks.Badge.DayStreak(12),
-                            com.opentune.data.history.Streaks.Badge.NewArtists(4),
-                            com.opentune.data.history.Streaks.Badge.ArtistHours("NMIXX", 3),
-                        ))
                         com.opentune.ui.home.MixesShelf(mixes, com.opentune.ui.browse.SongActions(null, false, { _, _, _, _ -> }, {}, {}))
                         Row(Modifier.padding(20.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                             com.opentune.ui.components.AppSwitch(true, {})

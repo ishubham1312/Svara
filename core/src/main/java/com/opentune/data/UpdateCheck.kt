@@ -34,19 +34,19 @@ import kotlinx.serialization.json.longOrNull
 import okhttp3.Request
 
 /**
- * Whether a newer OpenTune is published on GitHub Releases, and which of its
- * APKs fits this phone.
+ * Whether a newer Svara release is published on GitHub Releases, and which of
+ * its APKs fits this phone.
  *
- * GitHub's API allows 60 requests an hour from one address, and on mobile
- * data many phones share one, so it often says no. Then the latest release
- * is read from where github.com/…/releases/latest redirects to, which has no
- * such limit, and the APK's address is built from the release's file names.
+ * GitHub's API allows 60 unauthenticated requests an hour per IP, so when the
+ * API fails the latest release is read from where github.com/…/releases/latest
+ * redirects to.
  */
 object UpdateCheck {
-    private const val LATEST = "https://api.github.com/repos/justshivv/Opentune/releases/latest"
-    private const val LATEST_PAGE = "https://github.com/justshivv/Opentune/releases/latest"
-    private const val DOWNLOADS = "https://github.com/justshivv/Opentune/releases/download"
-    const val RELEASES_PAGE = "https://github.com/justshivv/Opentune/releases"
+    const val REPO = "ishubham1312/Svara"
+    private const val LATEST = "https://api.github.com/repos/$REPO/releases/latest"
+    private const val LATEST_PAGE = "https://github.com/$REPO/releases/latest"
+    private const val DOWNLOADS = "https://github.com/$REPO/releases/download"
+    const val RELEASES_PAGE = "https://github.com/$REPO/releases"
     /** How often the automatic check goes online, at most. */
     private const val AUTO_EVERY_MS = 6L * 60 * 60 * 1000
     /**
@@ -55,12 +55,14 @@ object UpdateCheck {
      * first one this phone happened to see.
      */
     private const val RECHECK_FOUND_MS = 20L * 60 * 1000
-    /** The processors releases carry their own APK for; anything else gets the universal one. */
+    /** "Later" snoozes the update prompt for 1 day. */
+    const val SNOOZE_MS = 24L * 60 * 60 * 1000
+    /** The processors releases carry their own APK for; anything else gets the universal or single APK. */
     private val BUILT_FOR = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
     private val TAG_IN_URL = Regex("""/releases/tag/v?([0-9][0-9A-Za-z.\-]*)$""")
 
     /** One file attached to a release. */
-    data class Asset(val name: String, val url: String, val bytes: Long)
+    data class Asset(val name: String, val url: String, val bytes: Long, val sha256: String? = null)
 
     data class Release(
         val version: String,
@@ -134,13 +136,16 @@ object UpdateCheck {
         return if (isNewer(fresh.version, release.version)) fresh else release
     }
 
-    /** A check made from settings: remembered like the automatic one, so the dot agrees with it. */
+    /** A check made from settings: clears any snooze and updates the pending badge. */
     suspend fun checkNow(context: Context): Result {
         val result = check()
         val prefs = context.getSharedPreferences("updates", Context.MODE_PRIVATE)
         if (result !is Result.Failed) prefs.edit { putLong("checkedAt", System.currentTimeMillis()) }
         when (result) {
-            is Result.Newer -> remember(prefs, result.release)
+            is Result.Newer -> {
+                clearSnooze(prefs)
+                remember(prefs, result.release)
+            }
             Result.UpToDate, Result.NoReleases -> forget(prefs)
             is Result.Failed -> Unit
         }
@@ -149,13 +154,12 @@ object UpdateCheck {
 
     /**
      * The release that github.com/…/releases/latest led to ([finalUrl] ends
-     * in /releases/tag/vX.Y.Z), with its files' addresses built from the
-     * names every release uses. Sizes and notes aren't known this way.
+     * in /releases/tag/vX.Y.Z), with its single Svara APK address built from
+     * the tag name. Sizes, digests and notes aren't known this way.
      */
     internal fun fromPage(finalUrl: String, abis: List<String>): Release? {
         val version = TAG_IN_URL.find(finalUrl.substringBefore('?'))?.groupValues?.get(1) ?: return null
-        val abi = abis.firstOrNull { it in BUILT_FOR } ?: "universal"
-        val name = "NepTune-v$version-$abi.apk"
+        val name = "Svara-v$version.apk"
         return Release(
             version = version,
             page = "$RELEASES_PAGE/tag/v$version",
@@ -169,7 +173,8 @@ object UpdateCheck {
      * The automatic check: online at most every few hours, otherwise the
      * newer release a recent check found (in the app or in the background),
      * so a release found while the app was closed is still offered when it
-     * opens. Null when there's nothing newer, or the user said "not now" to it.
+     * opens. Null when there's nothing newer, or the user tapped "Later"
+     * within the last 24 hours.
      */
     suspend fun checkIfDue(context: Context): Release? {
         val prefs = context.getSharedPreferences("updates", Context.MODE_PRIVATE)
@@ -186,40 +191,70 @@ object UpdateCheck {
         }
         val release = found(prefs)?.takeIf { isNewer(it.version, BuildConfig.VERSION_NAME) } ?: return null
         _pending.value = release
-        // A version the user said "not now" to isn't offered again until the next one.
-        if (prefs.getString("skipped", null) == release.version) return null
+        // "Later" snoozes the prompt for 1 day; after that, ask again.
+        if (isSnoozed(prefs.getString(K_SNOOZED_VERSION, null), prefs.getLong(K_SNOOZED_UNTIL, 0L), release.version, now)) {
+            return null
+        }
         return release
     }
 
-    fun skip(context: Context, version: String) =
-        context.getSharedPreferences("updates", Context.MODE_PRIVATE).edit { putString("skipped", version) }
+    /** Snoozes the prompt for [version] for [durationMs] (1 day by default). */
+    fun snooze(context: Context, version: String, durationMs: Long = SNOOZE_MS, nowMs: Long = System.currentTimeMillis()) {
+        context.getSharedPreferences("updates", Context.MODE_PRIVATE).edit {
+            putString(K_SNOOZED_VERSION, version)
+            putLong(K_SNOOZED_UNTIL, nowMs + durationMs)
+        }
+    }
+
+    fun skip(context: Context, version: String) = snooze(context, version)
+
+    internal fun isSnoozed(snoozedVersion: String?, snoozedUntilMs: Long, candidateVersion: String, nowMs: Long): Boolean =
+        snoozedVersion == candidateVersion && nowMs < snoozedUntilMs
+
+    private fun clearSnooze(prefs: android.content.SharedPreferences) {
+        prefs.edit {
+            remove(K_SNOOZED_VERSION)
+            remove(K_SNOOZED_UNTIL)
+        }
+    }
 
     private const val TAG = "UpdateCheck"
     private const val K_FOUND = "found"
+    private const val K_SNOOZED_VERSION = "snoozedVersion"
+    private const val K_SNOOZED_UNTIL = "snoozedUntilMs"
 
     private fun remember(prefs: android.content.SharedPreferences, r: Release) {
         // Never step back: a slower path (the releases page) can lag behind the API.
         val known = found(prefs)
         if (known != null && isNewer(known.version, r.version)) return
         prefs.edit {
-            putString(K_FOUND, listOf(r.version, r.page, r.notes, r.apk?.name, r.apk?.url, r.apk?.bytes, r.sums?.url).joinToString(SEP) { it?.toString().orEmpty() })
+            putString(
+                K_FOUND,
+                listOf(r.version, r.page, r.notes, r.apk?.name, r.apk?.url, r.apk?.bytes, r.sums?.url, r.apk?.sha256)
+                    .joinToString(SEP) { it?.toString().orEmpty() },
+            )
         }
         _pending.value = r
     }
 
     private fun forget(prefs: android.content.SharedPreferences) {
-        prefs.edit { remove(K_FOUND) }
+        prefs.edit {
+            remove(K_FOUND)
+            remove(K_SNOOZED_VERSION)
+            remove(K_SNOOZED_UNTIL)
+        }
         _pending.value = null
     }
 
     private fun found(prefs: android.content.SharedPreferences): Release? {
         val f = prefs.getString(K_FOUND, null)?.split(SEP) ?: return null
         if (f.size < 7) return null
+        val sha256 = f.getOrNull(7)?.takeIf { it.isNotBlank() }
         return Release(
             version = f[0],
             page = f[1],
             notes = f[2],
-            apk = if (f[3].isNotEmpty() && f[4].isNotEmpty()) Asset(f[3], f[4], f[5].toLongOrNull() ?: 0) else null,
+            apk = if (f[3].isNotEmpty() && f[4].isNotEmpty()) Asset(f[3], f[4], f[5].toLongOrNull() ?: 0, sha256) else null,
             sums = f[6].takeIf { it.isNotEmpty() }?.let { Asset("SHA256SUMS.txt", it, 0) },
         )
     }
@@ -227,7 +262,10 @@ object UpdateCheck {
     /** Joins a remembered release's fields; not a character release notes contain. */
     private const val SEP = "\u001F"
 
-    /** Background checks, twice a day while automatic checks are on. */
+    /**
+     * Background checks: runs periodically (every 12 hours) while automatic
+     * checks are enabled, and notifies when a new non-snoozed release is found.
+     */
     fun schedule(context: Context) {
         val work = runCatching { WorkManager.getInstance(context) }.getOrNull() ?: return
         if (!com.opentune.data.settings.AppSettings.ui.value.checkForUpdates) {
@@ -273,7 +311,7 @@ object UpdateCheck {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(com.opentune.core.R.drawable.ic_stat_opentune)
-            .setContentTitle(com.opentune.i18n.Tr.f("NepTune {0} is out", release.version))
+            .setContentTitle(com.opentune.i18n.Tr.f("Svara {0} is available", release.version))
             .setContentText(com.opentune.i18n.Tr.f("Tap to update from {0}", BuildConfig.VERSION_NAME))
             .setContentIntent(open)
             .setAutoCancel(true)
@@ -285,20 +323,24 @@ object UpdateCheck {
         }
     }
 
-    /** A GitHub release object, with the APK picked for [abis] (most preferred first). */
+    /** A GitHub release object, with the APK picked for [abis] (or a single Svara APK). */
     internal fun parse(obj: JsonObject, abis: List<String>): Release? {
         val tag = obj.str("tag_name")?.removePrefix("v") ?: return null
         val assets = (obj["assets"] as? JsonArray).orEmpty().mapNotNull { a ->
             val o = a as? JsonObject ?: return@mapNotNull null
+            val digest = o.str("digest")?.removePrefix("sha256:")?.takeIf { it.matches(Regex("^[0-9a-fA-F]{64}$")) }
             Asset(
                 name = o.str("name") ?: return@mapNotNull null,
                 url = o.str("browser_download_url") ?: return@mapNotNull null,
                 bytes = (o["size"] as? JsonPrimitive)?.longOrNull ?: 0,
+                sha256 = digest,
             )
         }
-        val apks = assets.filter { it.name.endsWith(".apk") }
-        val apk = abis.firstNotNullOfOrNull { abi -> apks.firstOrNull { it.name.endsWith("-$abi.apk") } }
-            ?: apks.firstOrNull { it.name.endsWith("-universal.apk") }
+        val apks = assets.filter { it.name.endsWith(".apk", ignoreCase = true) }
+        val apk = abis.firstNotNullOfOrNull { abi -> apks.firstOrNull { it.name.endsWith("-$abi.apk", ignoreCase = true) } }
+            ?: apks.firstOrNull { it.name.endsWith("-universal.apk", ignoreCase = true) }
+            ?: apks.firstOrNull { it.name.startsWith("Svara-", ignoreCase = true) && !it.name.contains("-TV-", ignoreCase = true) && !it.name.contains("-Wear-", ignoreCase = true) }
+            ?: apks.firstOrNull { !it.name.contains("-TV-", ignoreCase = true) && !it.name.contains("-Wear-", ignoreCase = true) }
         return Release(
             version = tag,
             page = obj.str("html_url") ?: RELEASES_PAGE,

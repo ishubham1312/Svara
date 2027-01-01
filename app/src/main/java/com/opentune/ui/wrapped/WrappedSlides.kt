@@ -281,24 +281,43 @@ internal fun IntroSlide(s: Wrapped.Summary, period: WrappedPeriod, year: Int, lo
                 tile = tile, rows = rows, fade = true,
             )
         }
-        Heading(
-            when (period) {
-                WrappedPeriod.YEAR -> Tr.f("Your {0} in NepTune", year)
-                WrappedPeriod.MONTH -> "Your last 30 days in NepTune"
-                WrappedPeriod.ALL -> "All your time in NepTune"
-            },
-            t, k, Modifier.align(Alignment.TopStart),
-        )
+        Column(Modifier.align(Alignment.TopStart)) {
+            Row(
+                Modifier
+                    .rise(step(t, 0, 500))
+                    .storyGlassCard(corner = 99.dp, tintAlpha = 0.12f, borderAlpha = 0.2f)
+                    .padding(horizontal = 12.dp * k, vertical = 6.dp * k),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                SvaraMarkIcon(height = 12.dp * k)
+                Text("SVARA WRAPPED", style = type(11.sp * k, FontWeight.Bold, look.accent).copy(letterSpacing = 1.4.sp))
+            }
+            Spacer(Modifier.height(10.dp * k))
+            Heading(
+                when (period) {
+                    WrappedPeriod.YEAR -> Tr.f("Your {0} in Svara", year)
+                    WrappedPeriod.MONTH -> "Your last 30 days in Svara"
+                    WrappedPeriod.ALL -> "All your time in Svara"
+                },
+                t, k,
+            )
+        }
         val big = when (period) {
             WrappedPeriod.YEAR -> "$year"
             WrappedPeriod.MONTH -> Tr.t("30 days")
             WrappedPeriod.ALL -> Tr.t("All time")
         }
         val land = step(t, 500, 900, Overshoot)
-        val bigSize = fitted(big, FontWeight.ExtraBold, maxWidth * 0.94f, cap = 180.sp * k, floor = 48f)
+        val bigSize = fitted(big, FontWeight.ExtraBold, maxWidth * 0.92f, cap = 176.sp * k, floor = 48f)
         val burstSide = maxWidth * 0.9f
         Box(Modifier.align(Alignment.Center), contentAlignment = Alignment.Center) {
             Canvas(Modifier.size(burstSide)) {
+                drawCircle(
+                    Brush.radialGradient(listOf(look.accent.copy(alpha = 0.22f * step(t, 400, 900)), Color.Transparent), center, size.minDimension * 0.52f),
+                    size.minDimension * 0.52f,
+                    center,
+                )
                 burst(center, size.minDimension * 0.6f, ((t - 900f) / 1_400f), listOf(look.accent, Color.White, look.glow), 3)
             }
             Text(
@@ -313,7 +332,7 @@ internal fun IntroSlide(s: Wrapped.Summary, period: WrappedPeriod, year: Int, lo
                 },
             )
         }
-        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().rise(step(t, 1_300, 700))) {
+        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(end = if (sharing) 0.dp else 56.dp).rise(step(t, 1_300, 700))) {
             Text(
                 when {
                     s.isEmpty -> "Nothing played here yet. Play some music and come back for your story."
@@ -321,24 +340,23 @@ internal fun IntroSlide(s: Wrapped.Summary, period: WrappedPeriod, year: Int, lo
                     period == WrappedPeriod.MONTH -> "Here's how your month sounded."
                     else -> "Here's how it all sounded."
                 },
-                style = type(20.sp * k, FontWeight.Medium, Color.White).copy(lineHeight = 26.sp * k),
-                modifier = Modifier.padding(end = if (sharing) 0.dp else 56.dp),
+                style = type(19.sp * k, FontWeight.Medium, Color.White).copy(lineHeight = 25.sp * k),
             )
             if (!sharing) {
-                Spacer(Modifier.height(16.dp * k))
+                Spacer(Modifier.height(14.dp * k))
                 // The chips take their own taps (and the gaps between them), so the story doesn't turn.
                 Row(Modifier.pointerInput(Unit) { detectTapGestures { } }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     WrappedPeriod.entries.forEach { p ->
                         val on = p == period
                         Text(
                             p.label,
-                            style = type(14.sp * k, FontWeight.Medium, if (on) look.bottom else Color.White),
+                            style = type(13.sp * k, FontWeight.SemiBold, if (on) look.bottom else Color.White),
                             maxLines = 1,
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .then(if (on) Modifier.background(Color.White) else Modifier.border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape))
+                                .then(if (on) Modifier.background(Color.White) else Modifier.storyGlassCard(corner = 99.dp, tintAlpha = 0.1f, borderAlpha = 0.25f))
                                 .clickable { onPeriod(p) }
-                                .padding(horizontal = 14.dp * k, vertical = 8.dp * k),
+                                .padding(horizontal = 12.dp * k, vertical = 8.dp * k),
                         )
                     }
                 }
@@ -456,34 +474,47 @@ internal fun MinutesSlide(s: Wrapped.Summary, period: WrappedPeriod, look: Palet
         },
         foot = { room ->
             val k = room.k
-            val chart = (room.height * 0.22f).coerceIn(72.dp, 220.dp)
+            val chart = (room.height * 0.21f).coerceIn(72.dp, 200.dp)
             val grow = step(t, 1_600, 1_100, LinearEasing)
-            if (byMonth) {
-                val peak = s.months.maxByOrNull { it.second }?.first.orEmpty()
-                StoryBars(
-                    Tr.t("Month by month"), s.months.map { it.second }, s.months.map { it.first.take(1) }, look, k, chart, grow,
-                    Modifier.rise(step(t, 1_500, 700)), caption = Tr.f("Most in {0}", peak),
-                )
-            } else {
-                val peak = s.hours.indices.maxByOrNull { s.hours[it] } ?: 0
-                StoryBars(
-                    Tr.t("Hour by hour"), s.hours, HOURS, look, k, chart, grow,
-                    Modifier.rise(step(t, 1_500, 700)), labelEvery = 6, caption = Tr.f("Most at {0}", hourName(peak)),
-                )
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .rise(step(t, 1_500, 700))
+                    .storyGlassCard(corner = 22.dp * k, tintAlpha = 0.08f, borderAlpha = 0.14f)
+                    .padding(16.dp * k),
+            ) {
+                if (byMonth) {
+                    val peak = s.months.maxByOrNull { it.second }?.first.orEmpty()
+                    StoryBars(
+                        Tr.t("Month by month"), s.months.map { it.second }, s.months.map { it.first.take(1) }, look, k, chart, grow,
+                        caption = Tr.f("Most in {0}", peak),
+                    )
+                } else {
+                    val peak = s.hours.indices.maxByOrNull { s.hours[it] } ?: 0
+                    StoryBars(
+                        Tr.t("Hour by hour"), s.hours, HOURS, look, k, chart, grow,
+                        labelEvery = 6, caption = Tr.f("Most at {0}", hourName(peak)),
+                    )
+                }
             }
         },
     ) { room ->
         val k = room.k
         // Thin rings turning round the number, each its own way and pace.
         Canvas(Modifier.matchParentSize()) {
-            val c = Offset(size.width * 0.62f, size.height * 0.46f)
+            val c = Offset(size.width * 0.50f, size.height * 0.46f)
             val w = 1.5.dp.toPx()
-            val unit = minOf(size.width, size.height * 1.1f)
+            val unit = minOf(size.width * 0.90f, size.height * 0.98f)
             val draw = step(t, 200, 1_600)
-            listOf(Triple(0.46f, 1f, 260f), Triple(0.34f, -1.6f, 300f), Triple(0.55f, 0.7f, 130f), Triple(0.55f, 0.7f, 70f)).forEachIndexed { i, (f, speed, sweep) ->
+            drawCircle(
+                Brush.radialGradient(listOf(look.accent.copy(alpha = 0.16f * draw), Color.Transparent), c, unit * 0.52f),
+                unit * 0.52f,
+                c,
+            )
+            listOf(Triple(0.45f, 1f, 260f), Triple(0.34f, -1.6f, 300f), Triple(0.54f, 0.7f, 130f), Triple(0.54f, 0.7f, 70f)).forEachIndexed { i, (f, speed, sweep) ->
                 val r = unit * f
                 val start = spin * 360f * speed + i * 90f + (if (i == 3) 190f else 0f)
-                drawArc(look.accent.copy(alpha = 0.5f), start, sweep * draw, false, Offset(c.x - r, c.y - r), Size(r * 2, r * 2), style = Stroke(w, cap = StrokeCap.Round))
+                drawArc(look.accent.copy(alpha = 0.48f), start, sweep * draw, false, Offset(c.x - r, c.y - r), Size(r * 2, r * 2), style = Stroke(w, cap = StrokeCap.Round))
             }
         }
         val full = "%,d".format(s.minutes)
@@ -533,29 +564,45 @@ internal fun DaySlide(s: Wrapped.Summary, period: WrappedPeriod, now: Long, look
             Text(date, style = type(fitted(date, FontWeight.Bold, room.width, cap = 64.sp * k), FontWeight.Bold, look.accent), maxLines = 1, softWrap = false, modifier = Modifier.rise(step(t, 300, 650)))
         },
         foot = { room ->
-            Figures(
-                listOf(
-                    s.busiestDayMinutes to Tr.t("minutes that day"),
-                    s.days.size.toLong() to Tr.t("days with music"),
-                    s.streakDays.toLong() to Tr.t("days in a row"),
-                ),
-                room.k, step(t, 1_900, 900), Modifier.rise(step(t, 1_900, 700)), accent = look.accent,
-            )
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .rise(step(t, 1_900, 700))
+                    .storyGlassCard(corner = 20.dp * room.k, tintAlpha = 0.08f, borderAlpha = 0.14f)
+                    .padding(horizontal = 18.dp * room.k, vertical = 14.dp * room.k),
+            ) {
+                Figures(
+                    listOf(
+                        s.busiestDayMinutes to Tr.t("minutes that day"),
+                        s.days.size.toLong() to Tr.t("days with music"),
+                    ),
+                    room.k, step(t, 1_900, 900), accent = look.accent,
+                )
+            }
         },
     ) { room ->
-        // The months side by side, their days running down: the year as one tall calendar.
+        // The months side by side, their days running down: the year as one tall calendar inside a glass frame.
         val k = room.k
         val sweep = step(t, 500, 1_400, LinearEasing)
         val lit = step(t, 1_700, 600)
+        val pad = 12.dp * k
+        val legendH = 22.dp * k
         val labelH = 22.dp * k
-        val stepX = maxWidth / 12
-        val stepY = minOf((maxHeight - labelH) / 31, stepX * 0.8f)
-        Column(Modifier.width(maxWidth)) {
+        val innerW = (maxWidth - pad * 2).coerceAtLeast(120.dp)
+        val innerH = (maxHeight - pad * 2 - legendH).coerceAtLeast(100.dp)
+        val stepX = innerW / 12
+        val stepY = minOf((innerH - labelH) / 31, stepX * 0.8f)
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .storyGlassCard(corner = 22.dp * k, tintAlpha = 0.07f, borderAlpha = 0.13f)
+                .padding(pad),
+        ) {
             Row(Modifier.fillMaxWidth().height(labelH)) {
                 grid.forEachIndexed { r, m ->
                     Text(
                         m.name.take(1), Modifier.weight(1f),
-                        style = type(13.sp * k, FontWeight.SemiBold, Color.White.copy(alpha = 0.6f * (sweep * 12 - r).coerceIn(0f, 1f))).copy(textAlign = TextAlign.Center),
+                        style = type(12.sp * k, FontWeight.SemiBold, Color.White.copy(alpha = 0.65f * (sweep * 12 - r).coerceIn(0f, 1f))).copy(textAlign = TextAlign.Center),
                         maxLines = 1,
                     )
                 }
@@ -590,6 +637,25 @@ internal fun DaySlide(s: Wrapped.Summary, period: WrappedPeriod, now: Long, look
                     }
                 }
             }
+            Row(
+                Modifier.fillMaxWidth().height(legendH).padding(top = 6.dp * k),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Less", style = type(10.sp * k, FontWeight.Medium, Soft.copy(alpha = 0.65f)))
+                Spacer(Modifier.width(6.dp * k))
+                listOf(0.10f, 0.35f, 0.62f, 0.88f, 1f).forEachIndexed { idx, a ->
+                    Box(
+                        Modifier
+                            .padding(end = 3.dp * k)
+                            .size(9.dp * k)
+                            .clip(RoundedCornerShape(3.dp))
+                            .background(if (idx == 4) Color.White else if (idx == 0) Color.White.copy(alpha = a) else look.accent.copy(alpha = a)),
+                    )
+                }
+                Spacer(Modifier.width(3.dp * k))
+                Text("Peak", style = type(10.sp * k, FontWeight.Medium, Soft.copy(alpha = 0.65f)))
+            }
         }
     }
 }
@@ -620,14 +686,22 @@ internal fun ClockSlide(s: Wrapped.Summary, look: Palette, still: Boolean) {
         heading = { room -> Heading("You listened most around", t, room.k) },
         foot = { room ->
             val k = room.k
-            Column(Modifier.rise(step(t, 1_800, 700))) {
-                Text(s.clock.title, style = type(fitted(s.clock.title, FontWeight.Bold, room.width, cap = 54.sp * k), FontWeight.Bold, look.accent), maxLines = 1)
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .rise(step(t, 1_800, 700))
+                    .storyGlassCard(corner = 22.dp * k, tintAlpha = 0.08f, borderAlpha = 0.14f)
+                    .padding(18.dp * k),
+            ) {
+                Text(s.clock.title, style = type(fitted(s.clock.title, FontWeight.Bold, room.width - 36.dp * k, cap = 48.sp * k), FontWeight.Bold, look.accent), maxLines = 1)
                 Spacer(Modifier.height(4.dp * k))
-                Text(s.clock.line, style = type(18.sp * k, FontWeight.Normal, Soft).copy(lineHeight = 24.sp * k))
+                Text(s.clock.line, style = type(16.sp * k, FontWeight.Normal, Soft).copy(lineHeight = 22.sp * k))
                 // How much of the listening fell in those hours.
                 val all = s.hours.sum().coerceAtLeast(1L)
                 val share = (s.clock.hours.sumOf { s.hours[it] } * 100 / all).toInt()
-                Spacer(Modifier.height(18.dp * k))
+                Spacer(Modifier.height(14.dp * k))
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.12f)))
+                Spacer(Modifier.height(14.dp * k))
                 Figures(
                     listOf(share.toLong() to Tr.t("of your listening"), s.hours[s.clockHour] * 100 / all to Tr.f("at {0} alone", hourName(s.clockHour))),
                     k, step(t, 1_900, 800), accent = look.accent, unit = "%",
@@ -640,10 +714,18 @@ internal fun ClockSlide(s: Wrapped.Summary, look: Palette, still: Boolean) {
         Box(Modifier.size(side), contentAlignment = Alignment.Center) {
             val sweep = step(t, 250, 1_400, LinearEasing)
             val lit = step(t, 1_600, 500)
-            val labelStyle = type(13.sp * k, FontWeight.SemiBold, Color.White.copy(alpha = 0.6f))
+            val labelStyle = type(13.sp * k, FontWeight.SemiBold, Color.White.copy(alpha = 0.65f))
             Canvas(Modifier.fillMaxSize()) {
-                val r = size.minDimension / 2f * 0.8f
+                val r = size.minDimension / 2f * 0.72f
                 val inner = r * 0.5f
+                drawCircle(Color.White.copy(alpha = 0.05f), r * 1.06f, center)
+                drawCircle(Color.White.copy(alpha = 0.10f), r * 1.06f, center, style = Stroke(1.dp.toPx()))
+                drawCircle(
+                    Brush.radialGradient(listOf(look.accent.copy(alpha = 0.18f * lit), Color.Transparent), center, inner * 1.02f),
+                    inner * 1.02f,
+                    center,
+                )
+                drawCircle(Color.White.copy(alpha = 0.12f), inner * 0.94f, center, style = Stroke(1.dp.toPx()))
                 val ticks = 48
                 for (k2 in 0 until ticks) {
                     val shown = (sweep * ticks - k2).coerceIn(0f, 1f)
@@ -656,7 +738,7 @@ internal fun ClockSlide(s: Wrapped.Summary, look: Palette, still: Boolean) {
                     val start = Offset(center.x + inner * cos(angle), center.y + inner * sin(angle))
                     val end = Offset(center.x + (inner + len) * cos(angle), center.y + (inner + len) * sin(angle))
                     val peak = k2 == s.clockHour * 2
-                    val color = if (peak) lerp(Color.White.copy(alpha = 0.9f), look.accent, lit) else Color.White.copy(alpha = (0.3f + 0.5f * v) * shown)
+                    val color = if (peak) lerp(Color.White.copy(alpha = 0.9f), look.accent, lit) else Color.White.copy(alpha = (0.28f + 0.52f * v) * shown)
                     drawLine(color, start, end, strokeWidth = (if (peak) 4f + 3f * lit else 3f).dp.toPx() * k, cap = StrokeCap.Round)
                 }
                 // The four quarters named round the outside.
@@ -669,7 +751,7 @@ internal fun ClockSlide(s: Wrapped.Summary, look: Palette, still: Boolean) {
                 }
             }
             val name = hourName(s.clockHour)
-            Text(name, style = type(fitted(name, FontWeight.SemiBold, side * 0.34f, cap = 60.sp * k), FontWeight.SemiBold), maxLines = 1, modifier = Modifier.rise(lit))
+            Text(name, style = type(fitted(name, FontWeight.SemiBold, side * 0.34f, cap = 54.sp * k), FontWeight.SemiBold), maxLines = 1, modifier = Modifier.rise(lit))
         }
     }
 }
@@ -684,30 +766,49 @@ internal fun GenresSlide(s: Wrapped.Summary, look: Palette, still: Boolean) {
     StoryLayout(heading = { room -> Heading("The genres you played most", t, room.k) }) { room ->
         val k = room.k
         val rowH = maxHeight / list.size.coerceAtLeast(1)
-        val nameW = maxWidth - 34.dp * k
-        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly) {
+        val nameW = (maxWidth - 78.dp * k).coerceAtLeast(120.dp)
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp * k, Alignment.CenterVertically)) {
             list.forEachIndexed { i, (genre, mins) ->
                 val v = step(t, 350 + i * 320, 700)
                 val lead = i == 0
                 Column(
-                    Modifier.fillMaxWidth().graphicsLayer {
-                        alpha = v
-                        translationX = -(1f - v) * size.width * 0.5f
-                    },
+                    Modifier
+                        .fillMaxWidth()
+                        .graphicsLayer {
+                            alpha = v
+                            translationX = -(1f - v) * size.width * 0.4f
+                        }
+                        .storyGlassCard(
+                            corner = 20.dp * k,
+                            tint = if (lead) look.accent else Color.White,
+                            tintAlpha = if (lead) 0.14f else 0.06f,
+                            border = if (lead) look.accent else Color.White,
+                            borderAlpha = if (lead) 0.34f else 0.11f,
+                        )
+                        .padding(horizontal = 16.dp * k, vertical = (if (lead) 16.dp else 12.dp) * k),
                 ) {
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text("${i + 1}", style = type(20.sp * k, FontWeight.SemiBold, if (lead) look.accent else Soft), modifier = Modifier.width(34.dp * k).padding(bottom = 8.dp * k))
-                        // A long name is set smaller rather than cut short.
-                        val size = fitted(genre, FontWeight.Bold, nameW, rowH * 0.5f, cap = (if (lead) 78.sp else 52.sp) * k, floor = 24f)
-                        Text(genre, style = type(size, FontWeight.Bold, if (lead) look.accent else Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    Spacer(Modifier.height(8.dp * k))
-                    Row(Modifier.padding(start = 34.dp * k), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.weight(1f).height(6.dp * k)) {
-                            Box(Modifier.fillMaxHeight().fillMaxWidth(mins.toFloat() / top * step(t, 450 + i * 320, 900)).clip(CircleShape).background(if (lead) look.accent else Color.White.copy(alpha = 0.55f)))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier
+                                .size((if (lead) 32.dp else 28.dp) * k)
+                                .clip(CircleShape)
+                                .background(if (lead) look.accent.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.10f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text("${i + 1}", style = type((if (lead) 16.sp else 14.sp) * k, FontWeight.Bold, if (lead) look.accent else Soft))
                         }
                         Spacer(Modifier.width(12.dp * k))
-                        Text(Tr.f("{0} min", "%,d".format(mins)), style = type(14.sp * k, FontWeight.Medium, Soft), maxLines = 1)
+                        // A long name is set smaller rather than cut short.
+                        val size = fitted(genre, FontWeight.Bold, nameW, rowH * 0.46f, cap = (if (lead) 50.sp else 36.sp) * k, floor = 22f)
+                        Text(genre, style = type(size, FontWeight.Bold, if (lead) look.accent else Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Spacer(Modifier.height(10.dp * k))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f).height(7.dp * k).clip(CircleShape).background(Color.White.copy(alpha = 0.11f))) {
+                            Box(Modifier.fillMaxHeight().fillMaxWidth(mins.toFloat() / top * step(t, 450 + i * 320, 900)).clip(CircleShape).background(if (lead) look.accent else Color.White.copy(alpha = 0.65f)))
+                        }
+                        Spacer(Modifier.width(12.dp * k))
+                        Text(Tr.f("{0} min", "%,d".format(mins)), style = type(13.sp * k, FontWeight.SemiBold, Soft), maxLines = 1)
                     }
                 }
             }
@@ -735,16 +836,20 @@ internal fun TopArtistSlide(s: Wrapped.Summary, look: Palette, still: Boolean) {
         heading = { room -> Heading("The artist you played most", t, room.k) },
         foot = { room ->
             val k = room.k
-            Text(
-                top.title, style = type(fitted(top.title, FontWeight.Bold, room.width, cap = 56.sp * k, floor = 32f), FontWeight.Bold),
-                maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.rise(step(t, reveal + 500, 700)),
-            )
-            Spacer(Modifier.height(6.dp * k))
-            Text("${minutes(top.minutes)} · ${plays(top.plays)}", style = type(18.sp * k, FontWeight.Medium, Soft), modifier = Modifier.rise(step(t, reveal + 800, 700)))
+            Column(Modifier.rise(step(t, reveal + 500, 700))) {
+                Text("#1 ARTIST", style = type(11.sp * k, FontWeight.Bold, look.accent).copy(letterSpacing = 1.5.sp))
+                Spacer(Modifier.height(4.dp * k))
+                Text(
+                    top.title, style = type(fitted(top.title, FontWeight.Bold, room.width, cap = 52.sp * k, floor = 30f), FontWeight.Bold),
+                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(6.dp * k))
+                Text("${minutes(top.minutes)} · ${plays(top.plays)}", style = type(17.sp * k, FontWeight.Medium, Soft), modifier = Modifier.rise(step(t, reveal + 800, 700)))
+            }
         },
     ) { room ->
         val k = room.k
-        val side = minOf(maxWidth * 1.02f, maxHeight)
+        val side = minOf(maxWidth * 0.92f, maxHeight * 0.94f)
         teasers.forEachIndexed { i, (rank, e) ->
             val at = 500 + i * 850
             val a = step(t, at, 250) * (1f - step(t, at + 600, 250))
@@ -829,32 +934,43 @@ private fun RankSlide(title: String, items: List<Rank>, firstRank: Int, round: B
         foot = { room -> if (foot != null) Text(foot, style = type(17.sp * room.k, FontWeight.Medium, Soft), modifier = Modifier.rise(step(t, rowAt(items.size) + 200, 600))) },
     ) { room ->
         val k = room.k
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp * k)) {
             items.forEachIndexed { i, item ->
                 val big = lead && i == 0
                 val v = step(t, rowAt(i), 650)
                 BoxWithConstraints(
-                    Modifier.weight(if (big) 1.6f else 1f).fillMaxWidth().graphicsLayer {
-                        alpha = v
-                        translationX = (1f - v) * 32.dp.toPx()
-                    },
+                    Modifier
+                        .weight(if (big) 1.45f else 1f)
+                        .fillMaxWidth()
+                        .graphicsLayer {
+                            alpha = v
+                            translationX = (1f - v) * 32.dp.toPx()
+                        }
+                        .storyGlassCard(
+                            corner = 20.dp * k,
+                            tint = if (big) look.accent else Color.White,
+                            tintAlpha = if (big) 0.14f else 0.06f,
+                            border = if (big) look.accent else Color.White,
+                            borderAlpha = if (big) 0.34f else 0.11f,
+                        )
+                        .padding(horizontal = 14.dp * k, vertical = 8.dp * k),
                     contentAlignment = Alignment.CenterStart,
                 ) {
-                    val art = minOf(maxHeight * 0.84f, maxWidth * (if (big) 0.42f else 0.3f))
-                    val shape = if (round) CircleShape else RoundedCornerShape(art * 0.08f)
+                    val art = minOf(maxHeight * 0.88f, maxWidth * (if (big) 0.34f else 0.25f))
+                    val shape = if (round) CircleShape else RoundedCornerShape(art * 0.16f)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             "${firstRank + i}",
-                            style = type(if (big) 40.sp * k else 26.sp * k, FontWeight.SemiBold, if (big) look.accent else Color.White),
-                            modifier = Modifier.widthIn(min = 44.dp * k),
+                            style = type(if (big) 32.sp * k else 22.sp * k, FontWeight.Bold, if (big) look.accent else Soft),
+                            modifier = Modifier.widthIn(min = 32.dp * k),
                         )
                         ArtTile(hiRes(item.image), item.title, Modifier.size(art).shadow(if (round) 0.dp else 10.dp, shape), shape)
-                        Spacer(Modifier.width(16.dp * k))
+                        Spacer(Modifier.width(14.dp * k))
                         Column(Modifier.weight(1f)) {
-                            Text(item.title, style = type(if (big) 30.sp * k else 22.sp * k, if (big) FontWeight.Bold else FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(item.title, style = type(if (big) 24.sp * k else 19.sp * k, if (big) FontWeight.Bold else FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
                             if (!item.line.isNullOrBlank()) {
                                 Spacer(Modifier.height(3.dp * k))
-                                Text(item.line, style = type(15.sp * k, FontWeight.Normal, Soft), maxLines = if (big) 2 else 1, overflow = TextOverflow.Ellipsis)
+                                Text(item.line, style = type(13.sp * k, FontWeight.Normal, Soft), maxLines = if (big) 2 else 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -883,40 +999,44 @@ internal fun TopSongSlide(s: Wrapped.Summary, look: Palette, still: Boolean) {
         heading = { room -> Heading("The song you played most", t, room.k) },
         foot = { room ->
             val k = room.k
-            Text(
-                song.title, style = type(fitted(song.title, FontWeight.Bold, room.width, cap = 50.sp * k, floor = 30f), FontWeight.Bold),
-                maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.rise(step(t, flipAt + 500, 700)),
-            )
-            Spacer(Modifier.height(4.dp * k))
-            Text(song.subtitle, style = type(20.sp * k, FontWeight.Medium, look.accent), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.rise(step(t, flipAt + 700, 700)))
-            Spacer(Modifier.height(4.dp * k))
-            Text(
-                if (song.plays == 1) Tr.t("Played once") else Tr.f("Played {0} times", song.plays),
-                style = type(17.sp * k, FontWeight.Medium, Soft),
-                modifier = Modifier.rise(step(t, flipAt + 900, 700)),
-            )
+            Column(Modifier.rise(step(t, flipAt + 500, 700))) {
+                Text("#1 SONG", style = type(11.sp * k, FontWeight.Bold, look.accent).copy(letterSpacing = 1.5.sp))
+                Spacer(Modifier.height(4.dp * k))
+                Text(
+                    song.title, style = type(fitted(song.title, FontWeight.Bold, room.width, cap = 46.sp * k, floor = 28f), FontWeight.Bold),
+                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(4.dp * k))
+                Text(song.subtitle, style = type(18.sp * k, FontWeight.SemiBold, look.accent), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.rise(step(t, flipAt + 700, 700)))
+                Spacer(Modifier.height(4.dp * k))
+                Text(
+                    if (song.plays == 1) Tr.t("Played once") else Tr.f("Played {0} times", song.plays),
+                    style = type(16.sp * k, FontWeight.Medium, Soft),
+                    modifier = Modifier.rise(step(t, flipAt + 900, 700)),
+                )
+            }
         },
     ) { room ->
         val k = room.k
-        val side = minOf(maxWidth * 1.04f, maxHeight)
+        val side = minOf(maxWidth * 0.92f, maxHeight * 0.94f)
         Box(Modifier.size(side), contentAlignment = Alignment.Center) {
             // A glow and two thin rings once the cover's shown.
             Canvas(Modifier.fillMaxSize()) {
                 if (after <= 0f) return@Canvas
-                drawCircle(Brush.radialGradient(listOf(look.accent.copy(alpha = 0.32f * after), Color.Transparent), center, size.minDimension * 0.55f), size.minDimension * 0.55f, center)
+                drawCircle(Brush.radialGradient(listOf(look.accent.copy(alpha = 0.34f * after), Color.Transparent), center, size.minDimension * 0.54f), size.minDimension * 0.54f, center)
                 val w = 1.5.dp.toPx()
-                listOf(0.48f to 1f, 0.5f to -0.7f).forEachIndexed { i, (f, speed) ->
+                listOf(0.47f to 1f, 0.5f to -0.7f).forEachIndexed { i, (f, speed) ->
                     val r = size.minDimension * f * (0.92f + 0.08f * after)
                     drawArc(look.accent.copy(alpha = 0.5f * after), orbit * 360f * speed + i * 160f, if (i == 0) 250f else 150f, false, Offset(center.x - r, center.y - r), Size(r * 2, r * 2), style = Stroke(w, cap = StrokeCap.Round))
                 }
             }
             val angle = 180f * flip
-            val corner = RoundedCornerShape(14.dp * k)
+            val corner = RoundedCornerShape(18.dp * k)
             Box(
-                Modifier.fillMaxSize(0.86f).graphicsLayer {
+                Modifier.fillMaxSize(0.84f).graphicsLayer {
                     rotationY = angle
                     cameraDistance = 14f * density
-                    rotationZ = if (t < flipAt) sin(wobble * 2f * PI.toFloat()) * 5f else 0f
+                    rotationZ = if (t < flipAt) sin(wobble * 2f * PI.toFloat()) * 4f else 0f
                     val z = if (t < flipAt) 1f + 0.03f * sin(wobble * 4f * PI.toFloat()) else 1f
                     scaleX = z
                     scaleY = z
@@ -925,9 +1045,21 @@ internal fun TopSongSlide(s: Wrapped.Summary, look: Palette, still: Boolean) {
             ) {
                 if (angle < 90f) {
                     Box(
-                        Modifier.fillMaxSize().clip(corner).background(Color.White.copy(alpha = 0.14f)).border(1.dp, Color.White.copy(alpha = 0.2f), corner),
+                        Modifier
+                            .fillMaxSize()
+                            .clip(corner)
+                            .background(Brush.linearGradient(listOf(look.glow.copy(alpha = 0.55f), look.bottom.copy(alpha = 0.92f))))
+                            .border(1.5.dp, look.accent.copy(alpha = 0.35f), corner),
                         contentAlignment = Alignment.Center,
-                    ) { Text("?", style = type(120.sp * k, FontWeight.Bold, Color.White.copy(alpha = 0.85f))) }
+                    ) {
+                        Canvas(Modifier.fillMaxSize()) {
+                            listOf(0.24f, 0.34f, 0.44f, 0.54f).forEach { f ->
+                                drawCircle(Color.White.copy(alpha = 0.08f), size.minDimension * f, center, style = Stroke(1.dp.toPx()))
+                            }
+                            drawCircle(Brush.radialGradient(listOf(look.accent.copy(alpha = 0.25f), Color.Transparent), center, size.minDimension * 0.42f), size.minDimension * 0.42f, center)
+                        }
+                        Text("?", style = type(98.sp * k, FontWeight.ExtraBold, Color.White.copy(alpha = 0.92f)))
+                    }
                 } else {
                     ArtTile(
                         hiRes(song.thumbnailUrl), song.title,
@@ -961,12 +1093,16 @@ internal fun SummarySlide(title: String, s: Wrapped.Summary, look: Palette, stil
         val room = Room(maxWidth, maxHeight)
         val k = room.k
         Column(Modifier.fillMaxSize()) {
-            Text(Tr.f("Your {0} Wrapped", title), style = type(36.sp * k), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.rise(step(t, 0, 600)))
-            Spacer(Modifier.height(16.dp * k))
+            Column(Modifier.rise(step(t, 0, 600))) {
+                Text("YOUR RECAP", style = type(11.sp * k, FontWeight.Bold, look.accent).copy(letterSpacing = 1.6.sp))
+                Spacer(Modifier.height(4.dp * k))
+                Text(Tr.f("Your {0} Wrapped", title), style = type(32.sp * k), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Spacer(Modifier.height(14.dp * k))
             // The collage: the top artist's photo, and the top songs' covers beside it.
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 val gap = 8.dp * k
-                val h = minOf(maxHeight, maxWidth * 0.95f)
+                val h = minOf(maxHeight, maxWidth * 0.86f)
                 val corner = RoundedCornerShape(18.dp * k)
                 val artist = s.topArtists.firstOrNull()
                 val covers = s.topSongs.take(4)
@@ -979,13 +1115,14 @@ internal fun SummarySlide(title: String, s: Wrapped.Summary, look: Palette, stil
                     },
                     horizontalArrangement = Arrangement.spacedBy(gap),
                 ) {
-                    Box(Modifier.weight(1f).fillMaxHeight().shadow(18.dp, corner).clip(corner)) {
+                    Box(Modifier.weight(1f).fillMaxHeight().shadow(18.dp, corner).clip(corner).border(1.dp, Color.White.copy(alpha = 0.16f), corner)) {
                         ArtTile(hiRes(artist?.thumbnailUrl ?: s.covers.firstOrNull()), artist?.title ?: title, Modifier.matchParentSize(), RoundedCornerShape(0.dp))
                         if (artist != null) {
-                            Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.7f))))
-                            Column(Modifier.align(Alignment.BottomStart).padding(14.dp * k)) {
-                                Text(Tr.t("Top artist"), style = type(13.sp * k, FontWeight.Medium, Soft))
-                                Text(artist.title, style = type(22.sp * k, FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Box(Modifier.matchParentSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.78f))))
+                            Column(Modifier.align(Alignment.BottomStart).padding(12.dp * k)) {
+                                Text("#1 ARTIST", style = type(10.sp * k, FontWeight.Bold, look.accent).copy(letterSpacing = 1.1.sp))
+                                Spacer(Modifier.height(2.dp * k))
+                                Text(artist.title, style = type(20.sp * k, FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -993,29 +1130,39 @@ internal fun SummarySlide(title: String, s: Wrapped.Summary, look: Palette, stil
                         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gap)) {
                             covers.chunked(2).forEach { pair ->
                                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                                    pair.forEach { song -> ArtTile(hiRes(song.thumbnailUrl), song.title, Modifier.weight(1f).fillMaxHeight(), RoundedCornerShape(12.dp * k)) }
+                                    pair.forEach { song -> ArtTile(hiRes(song.thumbnailUrl), song.title, Modifier.weight(1f).fillMaxHeight().border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(12.dp * k)), RoundedCornerShape(12.dp * k)) }
                                 }
                             }
                         }
                     }
                 }
             }
-            Spacer(Modifier.height(20.dp * k))
-            Row(Modifier.fillMaxWidth()) {
+            Spacer(Modifier.height(14.dp * k))
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .storyGlassCard(corner = 20.dp * k, tintAlpha = 0.08f, borderAlpha = 0.14f)
+                    .padding(horizontal = 16.dp * k, vertical = 14.dp * k),
+            ) {
                 SummaryList("Top artists", s.topArtists.map { it.title }, look, k, t, Modifier.weight(1f))
-                Spacer(Modifier.width(16.dp * k))
+                Spacer(Modifier.width(14.dp * k))
                 SummaryList("Top songs", s.topSongs.map { it.title }, look, k, t, Modifier.weight(1f))
             }
-            Spacer(Modifier.height(18.dp * k))
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.16f)))
-            Spacer(Modifier.height(14.dp * k))
-            Row(Modifier.fillMaxWidth().rise(step(t, 700, 700))) {
+            Spacer(Modifier.height(12.dp * k))
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .rise(step(t, 700, 700))
+                    .storyGlassCard(corner = 18.dp * k, tintAlpha = 0.07f, borderAlpha = 0.12f)
+                    .padding(horizontal = 16.dp * k, vertical = 12.dp * k),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Stat(Tr.t("Minutes"), "%,d".format((s.minutes * step(t, 800, 900)).toLong()), look.accent, k, Modifier.weight(1f))
                 Stat(Tr.t("Listener"), s.clock.title, Color.White, k, Modifier.weight(1.2f))
                 s.genres.firstOrNull()?.let { Stat(Tr.t("Top genre"), it.first, Color.White, k, Modifier.weight(1.1f)) }
             }
             if (!sharing) {
-                Spacer(Modifier.height(20.dp * k))
+                Spacer(Modifier.height(16.dp * k))
                 // Buttons take their own taps (and the gaps between them), so the story doesn't turn.
                 Row(
                     Modifier.fillMaxWidth().rise(step(t, 1_200, 700)).pointerInput(Unit) { detectTapGestures { } },
@@ -1026,11 +1173,13 @@ internal fun SummarySlide(title: String, s: Wrapped.Summary, look: Palette, stil
                     Pill("Shuffle", ImageVector.vectorResource(AppIcons.Shuffle), filled = false, look, k, onShuffle, Modifier.weight(1.1f))
                     Pill("Share", ImageVector.vectorResource(AppIcons.Share), filled = false, look, k, onShare, Modifier.weight(1f))
                 }
-                Text(
-                    "Watch again",
-                    style = type(16.sp * k, FontWeight.Medium, Soft),
-                    modifier = Modifier.padding(top = 6.dp * k).rise(step(t, 1_200, 700)).clip(CircleShape).clickable(onClick = onAgain).padding(horizontal = 4.dp, vertical = 10.dp * k),
-                )
+                Box(Modifier.fillMaxWidth().padding(top = 6.dp * k), contentAlignment = Alignment.Center) {
+                    Text(
+                        "Watch again",
+                        style = type(15.sp * k, FontWeight.SemiBold, Soft),
+                        modifier = Modifier.rise(step(t, 1_200, 700)).clip(CircleShape).clickable(onClick = onAgain).padding(horizontal = 16.dp, vertical = 8.dp * k),
+                    )
+                }
             }
         }
     }
@@ -1038,24 +1187,24 @@ internal fun SummarySlide(title: String, s: Wrapped.Summary, look: Palette, stil
 
 @Composable
 private fun Stat(label: String, value: String, color: Color, k: Float, modifier: Modifier) {
-    BoxWithConstraints(modifier.padding(end = 8.dp * k)) {
+    BoxWithConstraints(modifier.padding(end = 6.dp * k)) {
         // A long word ("Sunset chaser") is set a little smaller rather than cut short.
-        val size = fitted(value, FontWeight.Bold, maxWidth, cap = 24.sp * k, floor = 15f)
+        val size = fitted(value, FontWeight.Bold, maxWidth, cap = 21.sp * k, floor = 14f)
         Column {
-            Text(label, style = type(14.sp * k, FontWeight.Medium, Soft), maxLines = 1)
-            Text(value, style = type(size, FontWeight.Bold, color), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp * k))
+            Text(label.uppercase(), style = type(10.sp * k, FontWeight.SemiBold, Soft.copy(alpha = 0.72f)).copy(letterSpacing = 0.8.sp), maxLines = 1)
+            Text(value, style = type(size, FontWeight.Bold, color), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp * k))
         }
     }
 }
 
 @Composable
 private fun SummaryList(label: String, names: List<String>, look: Palette, k: Float, t: Float, modifier: Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(7.dp * k)) {
-        Text(label, style = type(14.sp * k, FontWeight.Medium, Soft), modifier = Modifier.rise(step(t, 400, 600)))
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp * k)) {
+        Text(label.uppercase(), style = type(11.sp * k, FontWeight.Bold, Soft.copy(alpha = 0.72f)).copy(letterSpacing = 0.9.sp), modifier = Modifier.rise(step(t, 400, 600)))
         names.take(5).forEachIndexed { i, name ->
-            Row(Modifier.rise(step(t, 450 + i * 70, 600))) {
-                Text("${i + 1}", style = type(17.sp * k, FontWeight.Bold, if (i == 0) look.accent else Soft), modifier = Modifier.widthIn(min = 22.dp * k))
-                Text(name, style = type(17.sp * k, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(Modifier.rise(step(t, 450 + i * 70, 600)), verticalAlignment = Alignment.CenterVertically) {
+                Text("${i + 1}", style = type(14.sp * k, FontWeight.Bold, if (i == 0) look.accent else Soft), modifier = Modifier.widthIn(min = 18.dp * k))
+                Text(name, style = type(15.sp * k, if (i == 0) FontWeight.Bold else FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -1067,16 +1216,16 @@ private fun Pill(text: String, icon: ImageVector?, filled: Boolean, look: Palett
     Row(
         modifier
             .clip(CircleShape)
-            .then(if (filled) Modifier.background(Color.White) else Modifier.border(1.dp, Color.White.copy(alpha = 0.4f), CircleShape))
+            .then(if (filled) Modifier.background(Color.White) else Modifier.storyGlassCard(corner = 99.dp, tintAlpha = 0.12f, borderAlpha = 0.24f))
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp * k, vertical = 13.dp * k),
+            .padding(horizontal = 10.dp * k, vertical = 12.dp * k),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
         if (icon != null) {
-            Icon(icon, null, tint = ink, modifier = Modifier.size(20.dp * k))
-            Spacer(Modifier.width(6.dp))
+            Icon(icon, null, tint = ink, modifier = Modifier.size(18.dp * k))
+            Spacer(Modifier.width(5.dp))
         }
-        Text(text, style = type(16.sp * k, FontWeight.SemiBold, ink), maxLines = 1)
+        Text(text, style = type(15.sp * k, FontWeight.SemiBold, ink), maxLines = 1)
     }
 }

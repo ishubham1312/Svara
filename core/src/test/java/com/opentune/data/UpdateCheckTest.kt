@@ -41,11 +41,39 @@ class UpdateCheckTest {
         assertEquals("OpenTune-v0.3.0-universal.apk", UpdateCheck.parse(release, listOf("riscv64"))?.apk?.name)
     }
 
+    @Test fun picksSvaraSingleApkAndDigest() {
+        val svaraRelease = Json.parseToJsonElement(
+            """
+            {"tag_name":"v1.3.0","html_url":"https://github.com/ishubham1312/Svara/releases/tag/v1.3.0","body":"Changes",
+             "assets":[
+              {"name":"Svara-v1.3.0.apk","browser_download_url":"https://x/svara.apk","size":134554992,"digest":"sha256:322032ea3152f9ddcc9ea9de3915728c47f103a95acdf703ab0ae7cab21969b9"}
+             ]}
+            """,
+        ).jsonObject
+        val r = UpdateCheck.parse(svaraRelease, listOf("arm64-v8a"))!!
+        assertEquals("1.3.0", r.version)
+        assertEquals("Svara-v1.3.0.apk", r.apk?.name)
+        assertEquals(134_554_992L, r.apk?.bytes)
+        assertEquals("322032ea3152f9ddcc9ea9de3915728c47f103a95acdf703ab0ae7cab21969b9", r.apk?.sha256)
+    }
+
+    @Test fun snoozesLaterForOneDay() {
+        val now = 1_000_000L
+        val until = now + UpdateCheck.SNOOZE_MS
+        assertTrue(UpdateCheck.isSnoozed("1.3.0", until, "1.3.0", now + 1000))
+        assertFalse(UpdateCheck.isSnoozed("1.3.0", until, "1.3.0", until))
+        assertFalse(UpdateCheck.isSnoozed("1.3.0", until, "1.4.0", now + 1000))
+        assertFalse(UpdateCheck.isSnoozed(null, until, "1.3.0", now + 1000))
+    }
+
     @Test fun readsTheVersionFromAnApkName() {
         assertEquals("0.5.0", Updater.versionOf("OpenTune-v0.5.0-arm64-v8a.apk"))
         assertEquals("0.4.10", Updater.versionOf("OpenTune-v0.4.10-universal.apk"))
         assertEquals("1.2", Updater.versionOf("OpenTune-v1.2-x86_64.apk"))
         assertEquals("1.2.0", Updater.versionOf("NepTune-v1.2.0-arm64-v8a.apk"))
+        assertEquals("1.2.0", Updater.versionOf("Svara-v1.2.0.apk"))
+        assertEquals("1.3.0", Updater.versionOf("Svara-v1.3.0-arm64-v8a.apk"))
+        assertNull(Updater.versionOf("Svara-TV-v1.2.0.apk"))
         assertNull(Updater.versionOf("NepTune-TV-v1.2.0.apk"))
         assertNull(Updater.versionOf("OpenTune-v0.5.0-arm64-v8a.apk.part"))
         assertNull(Updater.versionOf("notes.txt"))
@@ -62,14 +90,12 @@ class UpdateCheckTest {
     }
 
     @Test fun readsTheLatestReleaseFromWhereTheReleasesPageLeads() {
-        val r = UpdateCheck.fromPage("https://github.com/justshivv/Opentune/releases/tag/v1.2.0", listOf("arm64-v8a", "armeabi-v7a"))!!
+        val r = UpdateCheck.fromPage("https://github.com/ishubham1312/Svara/releases/tag/v1.2.0", listOf("arm64-v8a", "armeabi-v7a"))!!
         assertEquals("1.2.0", r.version)
-        assertEquals("NepTune-v1.2.0-arm64-v8a.apk", r.apk?.name)
-        assertEquals("https://github.com/justshivv/Opentune/releases/download/v1.2.0/NepTune-v1.2.0-arm64-v8a.apk", r.apk?.url)
-        assertEquals("https://github.com/justshivv/Opentune/releases/download/v1.2.0/SHA256SUMS.txt", r.sums?.url)
-        // A processor releases have no APK of their own for gets the universal one.
-        assertEquals("NepTune-v1.2.0-universal.apk", UpdateCheck.fromPage("https://github.com/justshivv/Opentune/releases/tag/v1.2.0", listOf("riscv64"))!!.apk?.name)
+        assertEquals("Svara-v1.2.0.apk", r.apk?.name)
+        assertEquals("https://github.com/ishubham1312/Svara/releases/download/v1.2.0/Svara-v1.2.0.apk", r.apk?.url)
+        assertEquals("https://github.com/ishubham1312/Svara/releases/download/v1.2.0/SHA256SUMS.txt", r.sums?.url)
         // No release yet: the page stays on the release list.
-        assertNull(UpdateCheck.fromPage("https://github.com/justshivv/Opentune/releases", listOf("arm64-v8a")))
+        assertNull(UpdateCheck.fromPage("https://github.com/ishubham1312/Svara/releases", listOf("arm64-v8a")))
     }
 }
