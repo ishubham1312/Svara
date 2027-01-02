@@ -277,32 +277,28 @@ fun WrappedScreen(
     val lifecycleState by lifecycle.currentStateFlow.collectAsState()
     val inFront = lifecycleState.isAtLeast(Lifecycle.State.STARTED)
 
-    // ---- Music behind the story ----
-    val music = remember(player) { player?.let { WrappedMusic(context.applicationContext) } }
-    val mainBusy by remember(player) {
-        player?.let { p -> combine(p.isPlaying, p.playWhenReady, p.isBuffering) { playing, wants, buffering -> playing || (wants && buffering) } } ?: flowOf(false)
-    }.collectAsState(player?.let { it.isPlaying.value || (it.playWhenReady.value && it.isBuffering.value) } ?: false)
-    // The app's own player was playing when the story opened, or started
-    // since: its music is left alone, and the button offers yours instead.
-    var offer by remember { mutableStateOf(mainBusy) }
-    // Paused here to play yours; it plays again when you leave.
-    var pausedMain by remember { mutableStateOf(false) }
-    LaunchedEffect(player) {
-        var was = mainBusy
-        snapshotFlow { mainBusy }.collect { busy ->
-            if (busy && !was) {
-                offer = true
-                pausedMain = false
-            }
-            was = busy
+    // ---- Music behind the story: play the user's #1 most played song ----
+    val topSongs = remember(s) { s?.topSongs?.mapNotNull { it.song }.orEmpty() }
+    val topSong = topSongs.firstOrNull()
+    val currentSong by (player?.currentSong ?: flowOf(null)).collectAsState(player?.currentSong?.value)
+    val currentId = currentSong?.videoId
+    val mainPlaying by (player?.isPlaying ?: flowOf(false)).collectAsState(player?.isPlaying?.value ?: false)
+    var startedWrappedSong by remember(period) { mutableStateOf(false) }
+
+    LaunchedEffect(period, topSong?.videoId, ui.wrappedMusic, inFront, player) {
+        if (player == null || !inFront || !ui.wrappedMusic || topSong == null || startedWrappedSong) return@LaunchedEffect
+        startedWrappedSong = true
+        if (currentId != topSong.videoId || !mainPlaying) {
+            actions.playAll(topSongs, 0, false, WRAPPED_PLAYLIST)
         }
     }
-    // Never two things at once: nothing while the app's player is going.
-    val audible = music != null && ui.wrappedMusic && !offer && !mainBusy && inFront
-    if (music != null) {
-        LaunchedEffect(audible) { music.setAudible(audible) }
-        DisposableEffect(music) {
-            onDispose { music.close { if (pausedMain) player?.play() } }
+    LaunchedEffect(ui.wrappedMusic, inFront, player) {
+        if (player == null || !inFront || !startedWrappedSong) return@LaunchedEffect
+        if (ui.wrappedMusic) {
+            if (topSong != null && currentId != topSong.videoId) actions.playAll(topSongs, 0, false, WRAPPED_PLAYLIST)
+            else if (!mainPlaying) player.play()
+        } else {
+            player.pause()
         }
     }
 
@@ -336,7 +332,6 @@ fun WrappedScreen(
     val glow by animateColorAsState(target.glow, wash, label = "glow")
     val bottom by animateColorAsState(target.bottom, wash, label = "bottom")
 
-    val topSongs = remember(s) { s?.topSongs?.mapNotNull { it.song }.orEmpty() }
     val label = if (period == WrappedPeriod.YEAR) com.opentune.i18n.Tr.f("Wrapped {0}", "%02d".format(year % 100)) else "Wrapped"
     // What a page shares: the page laid out again off screen as a 9:16 picture, finished,
     // with the name and mark at its top and none of the buttons. Recorded, never drawn here.
@@ -437,19 +432,12 @@ fun WrappedScreen(
                     )
                 }
             }
-            if (music != null) {
+            if (player != null) {
                 MusicButton(
-                    offer = offer,
+                    offer = false,
                     on = ui.wrappedMusic,
                     onToggle = { AppSettings.updateUi { it.copy(wrappedMusic = !it.wrappedMusic) } },
-                    onOffer = {
-                        if (mainBusy) {
-                            player?.pause()
-                            pausedMain = true
-                        }
-                        offer = false
-                        AppSettings.updateUi { it.copy(wrappedMusic = true) }
-                    },
+                    onOffer = {},
                 )
             }
             StoryClose(onBack)

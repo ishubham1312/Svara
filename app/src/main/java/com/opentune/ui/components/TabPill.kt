@@ -85,14 +85,17 @@ fun TabPillSlot(spec: TabPillSpec, onOpenSettings: () -> Unit, buttons: Int) {
         Spacer(Modifier.size(tabPillWidth(buttons), PILL_HEIGHT))
         return
     }
-    GlassPill {
+    Row(
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         spec.actions.value(this)
         AccountButton(onOpenSettings, plain = true)
     }
 }
 
-/** The pill's width with [buttons] of a page's own (48dp each) beside the account (44dp). */
-fun tabPillWidth(buttons: Int): Dp = PILL_INSET * 2 + 48.dp * buttons + 44.dp
+/** Width kept for [buttons] of a page's own (44dp each) beside the separated account button (44dp). */
+fun tabPillWidth(buttons: Int): Dp = 44.dp * (buttons + 1) + 6.dp * buttons
 
 /** The shell's key for the page composing here: its back stack entry's id. */
 @Composable
@@ -125,14 +128,22 @@ fun TabPillBar(
     Box(modifier.fillMaxSize().semantics { isTraversalGroup = true; traversalIndex = -1f }) {
         AnimatedVisibility(
             visible = visible && spec != null,
-            modifier = Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.statusBars).padding(top = 8.dp, end = 16.dp),
+            modifier = Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.statusBars).padding(top = 6.dp, end = 14.dp),
             enter = if (reduceMotion) EnterTransition.None else fadeIn(tween(220, delayMillis = 60)),
             exit = if (reduceMotion) ExitTransition.None else fadeOut(tween(160)),
         ) {
-            GlassPill(Modifier.testTag(TAB_PILL_TAG)) {
-                val shown = spec ?: return@GlassPill
+            // Separated bare icon containers with no shared pill background.
+            Row(
+                modifier = Modifier.testTag(TAB_PILL_TAG),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+            ) {
+                val shown = spec ?: return@Row
                 if (reduceMotion) {
-                    Row(verticalAlignment = Alignment.CenterVertically) { shown.actions.value(this) }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp),
+                    ) { shown.actions.value(this) }
                 } else {
                     AnimatedContent(
                         targetState = shown,
@@ -144,7 +155,10 @@ fun TabPillBar(
                         },
                         label = "tabPillActions",
                     ) { s ->
-                        Row(verticalAlignment = Alignment.CenterVertically) { s.actions.value(this) }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp),
+                        ) { s.actions.value(this) }
                     }
                 }
                 AccountButton(onOpenSettings, plain = true)

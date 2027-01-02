@@ -387,47 +387,100 @@ fun HomeScreen(
                         ),
                     )
                 }
-                Column(
-                    Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars)
-                        .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 10.dp),
-                ) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                val (songPrimary, songTertiary) = com.opentune.ui.theme.songAccents()
+                val bg = MaterialTheme.colorScheme.background
+                val isDark = bg.red + bg.green + bg.blue < 1.5f
+                val glowA = if (isDark) songPrimary.copy(alpha = 0.42f) else songPrimary.copy(alpha = 0.22f)
+                val glowB = if (isDark) songTertiary.copy(alpha = 0.32f) else songTertiary.copy(alpha = 0.16f)
+                Box(Modifier.fillMaxWidth()) {
+                    // Dual-color ambient occlusion glow anchored only to the Home logo header; scrolls off with the screen.
+                    androidx.compose.foundation.Canvas(
+                        Modifier
+                            .matchParentSize()
+                            .graphicsLayer { clip = false },
+                    ) {
+                        val bleedH = size.height * 1.9f
+                        drawRect(
+                            brush = androidx.compose.ui.graphics.Brush.radialGradient(
+                                colorStops = arrayOf(
+                                    0f to glowA,
+                                    0.45f to glowA.copy(alpha = glowA.alpha * 0.42f),
+                                    1f to androidx.compose.ui.graphics.Color.Transparent,
+                                ),
+                                center = androidx.compose.ui.geometry.Offset(size.width * 0.04f, size.height * 0.12f),
+                                radius = size.width * 0.68f,
+                            ),
+                            topLeft = androidx.compose.ui.geometry.Offset.Zero,
+                            size = androidx.compose.ui.geometry.Size(size.width, bleedH),
+                        )
+                        drawRect(
+                            brush = androidx.compose.ui.graphics.Brush.radialGradient(
+                                colorStops = arrayOf(
+                                    0f to glowB,
+                                    0.48f to glowB.copy(alpha = glowB.alpha * 0.38f),
+                                    1f to androidx.compose.ui.graphics.Color.Transparent,
+                                ),
+                                center = androidx.compose.ui.geometry.Offset(size.width * 0.34f, size.height * 0.28f),
+                                radius = size.width * 0.62f,
+                            ),
+                            topLeft = androidx.compose.ui.geometry.Offset.Zero,
+                            size = androidx.compose.ui.geometry.Size(size.width, bleedH),
+                        )
+                        // Subtle bottom scrim fade so the ambient light dissolves softly into the page.
+                        drawRect(
+                            brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+                                0f to androidx.compose.ui.graphics.Color.Transparent,
+                                0.55f to bg.copy(alpha = 0.0f),
+                                1f to bg,
+                            ),
+                            topLeft = androidx.compose.ui.geometry.Offset.Zero,
+                            size = androidx.compose.ui.geometry.Size(size.width, bleedH),
+                        )
+                    }
+                    Column(
+                        Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars)
+                            .padding(start = 18.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
                     ) {
                         Row(
-                            Modifier.weight(1f),
+                            Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            androidx.compose.foundation.Canvas(Modifier.size(28.dp)) {
-                                val gap = size.width * 0.075f
-                                var x = 0f
-                                for (i in logoRatios.indices) {
-                                    val w = size.width * logoWidths[i]
-                                    val h = size.height * logoRatios[i]
-                                    val y = (size.height - h) / 2f
-                                    drawRoundRect(
-                                        brush = logoBrush,
-                                        topLeft = androidx.compose.ui.geometry.Offset(x, y),
-                                        size = androidx.compose.ui.geometry.Size(w, h),
-                                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(w / 2f, w / 2f),
-                                    )
-                                    x += w + gap
+                            Row(
+                                Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                androidx.compose.foundation.Canvas(Modifier.size(32.dp)) {
+                                    val gap = size.width * 0.075f
+                                    var x = 0f
+                                    for (i in logoRatios.indices) {
+                                        val w = size.width * logoWidths[i]
+                                        val h = size.height * logoRatios[i]
+                                        val y = (size.height - h) / 2f
+                                        drawRoundRect(
+                                            brush = logoBrush,
+                                            topLeft = androidx.compose.ui.geometry.Offset(x, y),
+                                            size = androidx.compose.ui.geometry.Size(w, h),
+                                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(w / 2f, w / 2f),
+                                        )
+                                        x += w + gap
+                                    }
                                 }
+                                Text(
+                                    "Svara",
+                                    style = MaterialTheme.typography.titleLarge.copy(
+                                        fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+                                        fontSize = 23.sp,
+                                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                                        letterSpacing = (-0.2).sp,
+                                    ),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
-                            Text(
-                                "Svara",
-                                style = MaterialTheme.typography.headlineMedium.copy(
-                                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                                    letterSpacing = (-0.4).sp,
-                                ),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                            com.opentune.ui.components.TabPillSlot(tabPill, onOpenSettings, buttons = if (onRecognize != null) 1 else 0)
                         }
-                        com.opentune.ui.components.TabPillSlot(tabPill, onOpenSettings, buttons = if (onRecognize != null) 1 else 0)
                     }
                 }
             }
